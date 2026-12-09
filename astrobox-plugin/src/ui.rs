@@ -105,7 +105,7 @@ async fn ensure_band_app_ready() -> Result<String, String> {
     let dev = devices
         .into_iter()
         .next()
-        .ok_or_else(|| "未检测到已连接的小米手环10 Pro，请先在 AstroBox 中连接手环".to_string())?;
+        .ok_or_else(|| "未检测到已连接的小米手环，请先在 AstroBox 中连接手环".to_string())?;
 
     let apps = thirdpartyapp::get_thirdparty_app_list(dev.addr.clone())
         .await
@@ -730,7 +730,7 @@ fn redraw() {
                 .flex_direction(ui::FlexDirection::Column)
                 .gap(2)
                 .child(md3_text("腕上AI 伴侣", 22, "#E6E1E5"))
-                .child(md3_text("小米手环10 Pro · 配置推送与设备管理", 12, "#938F99")),
+                .child(md3_text("小米手环 · 配置推送与设备管理", 12, "#938F99")),
         );
 
         // 状态条
@@ -764,7 +764,7 @@ fn redraw() {
                 format!("{} · 未安装「腕上AI」快应用", st.device_name)
             }
         } else {
-            "未检测到已连接的手环（请先在 AstroBox 中连接手环10 Pro）".to_string()
+            "未检测到已连接的手环（请先在 AstroBox 中连接小米手环）".to_string()
         };
         let mut conn_card = md3_card().child(
             ui::Element::new(ui::ElementType::Div, None)

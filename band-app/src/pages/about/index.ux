@@ -24,7 +24,7 @@
         </div>
         <div class="row">
           <text class="k">适用设备</text>
-          <text class="v">小米手环 10 Pro</text>
+          <text class="v">小米手环</text>
         </div>
         <div class="row">
           <text class="k">联网方式</text>
@@ -39,6 +39,11 @@
         <text class="p">3. API Key 仅保存在手环本地存储，不会上传到作者服务器；但通过第三方网桥转发时，请自行确认该网桥可信。</text>
         <text class="p">4. 使用本软件产生的网络费用、账号风险及一切后果由使用者自行承担。</text>
         <text class="p">5. 请遵守你所接入服务商的使用条款与当地法律法规。</text>
+      </div>
+
+      <div class="card">
+        <text class="h">致谢</text>
+        <text class="p">感谢 AstroBox 提供设备连接、快应用安装、互联通道与插件框架支持。</text>
       </div>
 
       <div class="card">

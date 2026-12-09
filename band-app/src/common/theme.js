@@ -29,8 +29,8 @@ export const SCREEN_W = 336;
 export const SCREEN_H = 480;
 
 export const APP_NAME = '腕上AI';
-export const APP_VERSION = '1.1.5';
-export const APP_VERSION_CODE = 11005;
+export const APP_VERSION = '1.1.6';
+export const APP_VERSION_CODE = 11006;
 export const APP_AUTHOR = 'LiYH';
 
 
