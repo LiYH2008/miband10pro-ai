@@ -729,7 +729,7 @@ fn redraw() {
                 .flex()
                 .flex_direction(ui::FlexDirection::Column)
                 .gap(2)
-                .child(md3_text("腕上AI 伴侣", 22, "#E6E1E5"))
+                .child(md3_text("腕上AI伴侣", 22, "#E6E1E5"))
                 .child(md3_text("小米手环 · 配置推送与设备管理", 12, "#938F99")),
         );
 

@@ -3,7 +3,7 @@
 一个给小米手环 10 Pro（Vela 快应用）用的 AI 聊天应用，外加一个 AstroBox 插件，用来在电脑上把接口配置一键推到手表。
 
 - 手环端：`band-app/` → `com.liyh.aichat.release.1.1.5.rpk`
-- 电脑端：`astrobox-plugin/` → `腕上AI 伴侣.abp`
+- 电脑端：`astrobox-plugin/` → `腕上AI伴侣.abp`
 - 版本：手环 1.1.5 / 插件 1.1.x　作者：LiYH
 - 项目状态：初步测试版本，主流程已跑通；发现问题请提 Issue，欢迎 PR
 - 仓库：<https://github.com/LiYH2008/miband10pro-ai>
@@ -51,7 +51,7 @@
 - 关于页：版本、作者、免责声明、使用提示
 - 配置接收：AstroBox 插件推送 / 拉取配置（`ai_config_push` / `ai_config_pull`）
 
-AstroBox 插件（`腕上AI 伴侣`）
+AstroBox 插件（`腕上AI伴侣`）
 
 - 选择端点、填写 Base URL / API Key / 模型 / 系统提示词
 - 一键拉起手环应用并推送配置，等待手环 `ai_config_ack` 确认
@@ -95,7 +95,7 @@ npm run release    # 发布包：dist/com.liyh.aichat.release.1.1.5.rpk
 ```powershell
 cd astrobox-plugin
 py -3 scripts/build_dist.py --release --package --target wasm32-wasip2
-# 产物：dist/腕上AI 伴侣.abp（内含 wasm + manifest.json + icon.png）
+# 产物：dist/腕上AI伴侣.abp（内含 wasm + manifest.json + icon.png）
 ```
 
 单测（协议编解码）：

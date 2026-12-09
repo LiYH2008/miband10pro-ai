@@ -1,4 +1,4 @@
-//! 腕上AI 伴侣 — AstroBox V2 插件 (API Level 4 / wasi_version 3)。
+//! 腕上AI伴侣 — AstroBox V2 插件 (API Level 4 / wasi_version 3)。
 //! 负责把 OpenAI 端点配置推送到小米手环10 Pro 上的「腕上AI」快应用。
 
 #[cfg(target_arch = "wasm32")]

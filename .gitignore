@@ -4,8 +4,10 @@ node_modules/
 band-app/build/
 band-app/dist/
 astrobox-plugin/target/
-astrobox-plugin/dist/
 dist/
+# 插件源要从 raw URL 抓构建产物，astrobox-plugin/dist 必须进仓库
+!astrobox-plugin/dist/
+!astrobox-plugin/dist/**
 
 # 本地签名证书/私钥，绝不能提交
 band-app/sign/
