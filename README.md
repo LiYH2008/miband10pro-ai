@@ -2,19 +2,19 @@
 
 一个给小米手环 10 Pro（Vela 快应用）用的 AI 聊天应用，外加一个 AstroBox 插件，用来在电脑上把接口配置一键推到手表。
 
-- 手环端：`band-app/` → `com.liyh.aichat.release.1.1.5.rpk`
+- 手环端：`band-app/` → `com.liyh.aichat.release.1.1.6.rpk`
 - 电脑端：`astrobox-plugin/` → `腕上AI伴侣.abp`
-- 版本：手环 1.1.5 / 插件 1.1.x　作者：LiYH
+- 版本：手环 1.1.6 / 插件 1.1.x　作者：LiYH
 - 项目状态：初步测试版本，主流程已跑通；发现问题请提 Issue，欢迎 PR
 - 仓库：<https://github.com/LiYH2008/miband10pro-ai>
 - 许可证：GNU Affero General Public License v3.0（AGPL-3.0）
 
-## 1.1.5 请求超时与候选词
+## 1.1.6 请求超时与候选词
 
 - 手环端 HTTP 等待从 30 秒延长到 90 秒。此前 NewAPI 已计费、FetchBridge 显示 HTTP 正常，但手环端 30 秒先放弃等待，导致“电脑端成功、手环端超时”。
 - 拼音候选从 5 个增加到 24 个，候选条改为横向滚动：默认显示约 5 个，左右滑动查看后面的候选。
 - 每次按键或选字后候选条自动回到最左侧，首选字不会被滚出视野。
-- 手环端版本升到 1.1.5（11005）。
+- 手环端版本升到 1.1.6（11006）。
 
 ## 1.1.1 互联通道修复（插件无法收发配置）
 
@@ -60,7 +60,7 @@ AstroBox 插件（`腕上AI伴侣`）
 
 ## 快速开始
 
-1. 获取手环端 rpk：从 [Releases](https://github.com/LiYH2008/miband10pro-ai/releases) 下载（如暂未上传，按下方“构建”章节生成），再用 AstroBox 的第三方应用安装功能安装（也可用小米运动健康的调试安装入口）。请把手环端更新到 **1.1.5**；插件依赖 `hs_ping` 握手，旧手环包不会应答。
+1. 获取手环端 rpk：从 [Releases](https://github.com/LiYH2008/miband10pro-ai/releases) 下载（如暂未上传，按下方“构建”章节生成），再用 AstroBox 的第三方应用安装功能安装（也可用小米运动健康的调试安装入口）。请把手环端更新到 **1.1.6**；插件依赖 `hs_ping` 握手，旧手环包不会应答。
 2. 获取插件 `.abp`：从 Releases 下载或按“构建”章节生成，然后在 AstroBox → 插件 → 从本地安装，覆盖旧版后重启插件。
 3. 在 AstroBox 插件市场安装并启用 **FetchBridge** 网桥，并在它里面把应用包名 `com.liyh.aichat` 设为「监听」（手环固件没有 `system.fetch`，联网必须由电脑侧转发）。
 4. 打开插件，填写端点与密钥，点「推送到手环」；会先经历 1～3 秒“建立互通通道”，手环端回应后自动推送并显示成功。
@@ -85,7 +85,7 @@ AstroBox 插件（`腕上AI伴侣`）
 cd band-app
 npm install
 npm run build      # 调试包，自签 debug 证书
-npm run release    # 发布包：dist/com.liyh.aichat.release.1.1.5.rpk
+npm run release    # 发布包：dist/com.liyh.aichat.release.1.1.6.rpk
 ```
 
 依赖 `aiot-toolkit` 2.0.5 与 `@aiot-toolkit/jsc`。仓库不包含任何签名私钥；`band-app/sign/` 已被 `.gitignore` 排除，构建发布包前请按 AIoT 文档配置自己的证书（或使用调试签名）。
