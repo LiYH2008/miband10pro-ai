@@ -1,0 +1,36 @@
+# 依赖与构建产物
+node_modules/
+**/node_modules/
+band-app/build/
+band-app/dist/
+astrobox-plugin/target/
+astrobox-plugin/dist/
+dist/
+
+# 本地签名证书/私钥，绝不能提交
+band-app/sign/
+*.pem
+*.p12
+*.pfx
+*.key
+*.jks
+*.keystore
+
+# 本地环境与密钥
+.env
+.env.*
+*.local
+
+# 临时校验、参考仓库、测试缓存
+.ref-*/
+.ref-*
+.check_*/
+.check_*
+.temp_*/
+.temp_*
+*.log
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,245 @@
+<import name="ai-kbd" src="../../components/keyboard/keyboard.ux"></import>
+
+<template>
+  <div class="page">
+    <div class="header">
+      <div class="hbtn" @click="cancel"><text class="hbtn-t">取消</text></div>
+      <text class="title">{{ title }}</text>
+      <div class="hbtn hbtn-main" @click="save"><text class="hbtn-main-t">完成</text></div>
+    </div>
+
+    <div class="box">
+      <div class="txtrow">
+        <text class="txt">{{ dispBefore }}</text>
+        <text class="cursor">|</text>
+        <text class="txt">{{ dispAfter }}</text>
+      </div>
+    </div>
+
+    <div class="tools">
+      <div class="tool" @click="clearAll"><text class="tool-t">清空</text></div>
+      <div class="tool" @click="moveLeft"><text class="tool-t">◀ 光标</text></div>
+      <div class="tool" @click="moveRight"><text class="tool-t">光标 ▶</text></div>
+    </div>
+
+    <ai-kbd @commit="onComplete" @delete="onDelete" @close="save"></ai-kbd>
+  </div>
+</template>
+
+<script>
+import router from '@system.router';
+import { readEdit, finishEdit, cancelEdit } from '../../common/editor.js';
+
+/** 单字符宽度单位：中文/全角/大写/w/m 记 2，其余记 1 */
+function charUnits(ch) {
+  const code = ch.charCodeAt(0);
+  if (ch === 'w' || ch === 'm' || ch === 'W' || ch === 'M') return 2;
+  if (code >= 0x2e80 && code <= 0x9fff) return 2;
+  if (code >= 0x3000 && code <= 0x303f) return 2;
+  if (code >= 0xff00 && code <= 0xffef) return 2;
+  if (code >= 65 && code <= 90) return 2;
+  return 1;
+}
+
+export default {
+  data: {
+    title: '输入',
+    field: 'chat',
+    draft: '',
+    cursor: 0,
+    dispBefore: '',
+    dispAfter: '',
+  },
+
+  async onInit() {
+    const info = await readEdit();
+    this.field = info.field || 'chat';
+    this.title = info.label || '输入';
+    this.draft = String(info.text || '');
+    this.cursor = this.draft.length;
+    this.refreshWindow();
+  },
+
+  refreshWindow() {
+    const total = 24; // 可视区总宽度单位
+    let before = '';
+    let used = 0;
+    for (let i = this.cursor - 1; i >= 0; i--) {
+      const ch = this.draft.charAt(i);
+      const u = charUnits(ch);
+      if (used + u > total - 2) break;
+      used += u;
+      before = ch + before;
+    }
+    let after = '';
+    let rest = total - used - 1;
+    for (let i = this.cursor; i < this.draft.length; i++) {
+      const ch = this.draft.charAt(i);
+      const u = charUnits(ch);
+      if (u > rest) break;
+      rest -= u;
+      after += ch;
+    }
+    this.dispBefore = before;
+    this.dispAfter = after;
+  },
+
+  insert(text) {
+    const add = String(text || '').slice(0, 80);
+    if (!add) return;
+    const next = this.draft.slice(0, this.cursor) + add + this.draft.slice(this.cursor);
+    this.draft = next.slice(0, 2000);
+    this.cursor = Math.min(this.cursor + add.length, this.draft.length);
+    this.refreshWindow();
+  },
+
+  onComplete(e) {
+    const detail = e && e.detail !== undefined ? e.detail : e;
+    const text = typeof detail === 'string'
+      ? detail
+      : detail && detail.text
+        ? detail.text
+        : detail && detail.value
+          ? detail.value
+          : '';
+    this.insert(text);
+  },
+
+  onDelete() {
+    if (this.cursor <= 0) return;
+    this.draft = this.draft.slice(0, this.cursor - 1) + this.draft.slice(this.cursor);
+    this.cursor -= 1;
+    this.refreshWindow();
+  },
+
+  moveLeft() {
+    if (this.cursor > 0) {
+      this.cursor -= 1;
+      this.refreshWindow();
+    }
+  },
+
+  moveRight() {
+    if (this.cursor < this.draft.length) {
+      this.cursor += 1;
+      this.refreshWindow();
+    }
+  },
+
+  clearAll() {
+    this.draft = '';
+    this.cursor = 0;
+    this.refreshWindow();
+  },
+
+  async save() {
+    await finishEdit(this.draft);
+    router.back();
+  },
+
+  async cancel() {
+    await cancelEdit();
+    router.back();
+  },
+};
+</script>
+
+<style>
+.page {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  background-color: #121116;
+}
+
+.header {
+  height: 56px;
+  flex-shrink: 0;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px;
+}
+
+.title {
+  font-size: 22px;
+  font-weight: bold;
+  color: #e6e1e5;
+}
+
+.hbtn {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 17px;
+  background-color: #292731;
+  justify-content: center;
+  align-items: center;
+}
+
+.hbtn-main {
+  background-color: #d0bcff;
+}
+
+.hbtn-t {
+  font-size: 17px;
+  color: #cac4d0;
+}
+
+.hbtn-main-t {
+  font-size: 16px;
+  font-weight: bold;
+  color: #381e72;
+}
+
+.box {
+  height: 70px;
+  margin: 4px 10px 6px 10px;
+  padding: 0 12px;
+  border-radius: 14px;
+  background-color: #1e1d24;
+  justify-content: center;
+}
+
+.txtrow {
+  flex-direction: row;
+  align-items: center;
+  height: 100%;
+}
+
+.txt {
+  font-size: 24px;
+  color: #e6e1e5;
+  lines: 1;
+  flex-shrink: 0;
+}
+
+.cursor {
+  font-size: 24px;
+  color: #d0bcff;
+  font-weight: bold;
+  flex-shrink: 0;
+}
+
+.tools {
+  height: 36px;
+  flex-shrink: 0;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+}
+
+.tool {
+  height: 32px;
+  margin: 0 5px;
+  padding: 0 12px;
+  border-radius: 16px;
+  background-color: #292731;
+  justify-content: center;
+  align-items: center;
+}
+
+.tool-t {
+  font-size: 15px;
+  color: #cac4d0;
+}
+</style>

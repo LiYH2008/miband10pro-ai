@@ -1,0 +1,473 @@
+<!-- 输入统一走 pages/textinput -->
+
+<template>
+  <div class="page">
+    <div class="header">
+      <div class="brand">
+        <div class="dot"></div>
+        <text class="title">腕上AI</text>
+      </div>
+      <div class="hbtn" @click="goSettings">
+        <text class="hbtn-t">设置</text>
+      </div>
+    </div>
+
+    <scroll class="chat" scroll-y="true" scroll-top="{{ scrollTop }}">
+      <div class="tip" if="{{ tip }}">
+        <text class="tip-t">{{ tip }}</text>
+      </div>
+
+      <div class="row {{ $item.role }}" for="{{ messages }}">
+        <div class="bubble {{ $item.role }}" style="width: {{ $item.w }}px;">
+          <text class="btext {{ $item.role }}">{{ $item.content }}</text>
+        </div>
+      </div>
+
+      <div class="row assistant" if="{{ thinking }}">
+        <div class="bubble assistant thinking">
+          <text class="btext assistant">{{ thinkingText }}</text>
+        </div>
+      </div>
+
+      <div class="bottom-space"></div>
+    </scroll>
+
+    <div class="retry" if="{{ lastFailed }}" @click="retry">
+      <text class="retry-t">上一条发送失败，点此重试</text>
+    </div>
+
+    <div class="inputbar">
+      <div class="input-area" @click="goInput">
+        <text class="ph" if="{{ !inputText }}">点此输入…</text>
+        <text class="input-text" if="{{ inputText }}">{{ inputText }}|</text>
+      </div>
+      <div class="send {{ thinking ? 'send-disabled' : '' }}" @click="onSend">
+        <text class="send-t">发送</text>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+import router from '@system.router';
+import { loadSettings, loadChat, saveChat } from '../../common/config.js';
+import { chat } from '../../common/llm.js';
+import { initPluginLink, announcePresence, stopPluginLinkHello } from '../../common/plugin_link.js';
+import { beginEdit, consumeEdit } from '../../common/editor.js';
+
+function textWidth(content) {
+  const lines = String(content || '').split('\n');
+  let max = 0;
+  for (const line of lines) {
+    let w = 0;
+    for (const ch of line) {
+      w += ch.charCodeAt(0) > 255 ? 22 : 11;
+    }
+    if (w > max) max = w;
+  }
+  return Math.max(80, Math.min(286, Math.round(max + 28)));
+}
+
+function toMessage(role, content) {
+  return { role, content, w: textWidth(content) };
+}
+
+export default {
+  data: {
+    messages: [],
+    inputText: '',
+    thinking: false,
+    scrollTop: 0,
+    tip: '',
+    thinkingText: '思考中…',
+    lastFailed: '',
+    settings: null,
+    destroyed: false,
+  },
+
+  onInit() {
+    initPluginLink((cfg) => {
+      this.settings = cfg;
+      this.checkConfig();
+      this.tip = '已接收电脑推送的配置';
+    });
+    this.loadAll();
+  },
+
+  async onShow() {
+    announcePresence();
+    this.loadSettingsOnly();
+    const edit = await consumeEdit();
+    if (edit.saved && edit.field === 'chat') {
+      this.inputText = String(edit.text || '').slice(0, 600);
+    }
+  },
+
+  onDestroy() {
+    this.destroyed = true;
+    stopPluginLinkHello();
+    if (this.animTimer) clearInterval(this.animTimer);
+  },
+
+  async loadAll() {
+    const settings = await loadSettings();
+    this.settings = settings;
+    const history = await loadChat();
+    this.messages = history
+      .filter((m) => m && m.content && (m.role === 'user' || m.role === 'assistant'))
+      .map((m) => toMessage(m.role, m.content));
+    this.checkConfig();
+    this.scrollBottom();
+  },
+
+  async loadSettingsOnly() {
+    this.settings = await loadSettings();
+    this.checkConfig();
+  },
+
+  checkConfig() {
+    const s = this.settings || {};
+    if (!s.apiKey) {
+      this.tip = '未配置 API Key：点右上角「设置」填写，或用 AstroBox 插件一键推送。';
+    } else if (!s.baseUrl) {
+      this.tip = '未配置 Base URL，请到设置里填写。';
+    } else {
+      this.tip = '';
+    }
+  },
+
+  goSettings() {
+    router.push({ uri: '/pages/settings' });
+  },
+
+  async goInput() {
+    await beginEdit(this.inputText, 'chat', '输入消息');
+    router.push({ uri: '/pages/textinput' });
+  },
+
+  scrollBottom() {
+    this.scrollTop = this.scrollTop + 1200 + this.messages.length * 20;
+  },
+
+  async onSend() {
+    if (this.thinking) return;
+    const text = String(this.inputText || '').trim();
+    if (!text) return;
+    if (!this.settings || !this.settings.apiKey) {
+      this.tip = '请先在设置里填写 API Key';
+      this.goSettings();
+      return;
+    }
+
+    this.inputText = '';
+    this.lastFailed = '';
+    this.tip = '';
+    const userMsg = toMessage('user', text);
+    this.messages = this.messages.concat([userMsg]);
+    this.persist();
+    this.scrollBottom();
+
+    await this.ask(text);
+  },
+
+  async ask(text) {
+    this.thinking = true;
+    this.thinkingText = this.makeDots();
+    if (this.dotTimer) clearInterval(this.dotTimer);
+    this.dotTimer = setInterval(() => {
+      if (this.destroyed) return;
+      this.thinkingText = this.makeDots();
+    }, 420);
+
+    const history = this.messages
+      .filter((m) => m.role === 'user' || m.role === 'assistant')
+      .map((m) => ({ role: m.role, content: m.content }));
+
+    try {
+      const reply = await chat(this.settings, history);
+      this.thinking = false;
+      this.stopDots();
+      this.reveal(reply);
+    } catch (err) {
+      this.thinking = false;
+      this.stopDots();
+      const msg = err && err.message ? err.message : String(err);
+      this.messages = this.messages.concat([toMessage('error', `请求失败：${msg}`)]);
+      this.lastFailed = text;
+      this.persist();
+      this.scrollBottom();
+    }
+  },
+
+  makeDots() {
+    this.dotPhase = ((this.dotPhase || 0) + 1) % 4;
+    return `思考中${'.'.repeat(this.dotPhase)}`;
+  },
+
+  stopDots() {
+    if (this.dotTimer) {
+      clearInterval(this.dotTimer);
+      this.dotTimer = null;
+    }
+  },
+
+  /** 逐字显示，做出流式输出的手感（网桥本身是整包返回） */
+  reveal(full) {
+    const msg = toMessage('assistant', '');
+    this.messages = this.messages.concat([msg]);
+    const total = full.length;
+    const step = Math.max(2, Math.ceil(total / 60));
+    let i = 0;
+    if (this.animTimer) clearInterval(this.animTimer);
+    this.animTimer = setInterval(() => {
+      if (this.destroyed) {
+        clearInterval(this.animTimer);
+        return;
+      }
+      i += step;
+      const shown = full.slice(0, i);
+      msg.content = shown;
+      msg.w = textWidth(shown);
+      this.messages = this.messages.slice();
+      this.scrollBottom();
+      if (i >= total) {
+        clearInterval(this.animTimer);
+        this.animTimer = null;
+        msg.content = full;
+        msg.w = textWidth(full);
+        this.messages = this.messages.slice();
+        this.persist();
+        this.scrollBottom();
+      }
+    }, 28);
+  },
+
+  retry() {
+    const text = this.lastFailed;
+    if (!text) return;
+    this.lastFailed = '';
+    // 移除最后一条错误气泡
+    const list = this.messages.slice();
+    while (list.length && list[list.length - 1].role === 'error') list.pop();
+    this.messages = list;
+    this.ask(text);
+  },
+
+  persist() {
+    const list = this.messages.filter((m) => m.role === 'user' || m.role === 'assistant');
+    saveChat(list);
+  },
+};
+</script>
+
+<style>
+.page {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  background-color: #121116;
+}
+
+.header {
+  height: 56px;
+  flex-shrink: 0;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  background-color: #121116;
+}
+
+.brand {
+  flex-direction: row;
+  align-items: center;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+  background-color: #d0bcff;
+  margin-right: 10px;
+}
+
+.title {
+  font-size: 26px;
+  font-weight: bold;
+  color: #e6e1e5;
+}
+
+.hbtn {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 17px;
+  background-color: #292731;
+  justify-content: center;
+  align-items: center;
+}
+
+.hbtn-t {
+  font-size: 17px;
+  color: #cac4d0;
+}
+
+.chat {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.tip {
+  flex-shrink: 0;
+  width: 312px;
+  margin: 8px 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background-color: #34323d;
+}
+
+.tip-t {
+  font-size: 18px;
+  color: #cac4d0;
+}
+
+.row {
+  flex-shrink: 0;
+  flex-direction: row;
+  margin: 6px 10px;
+}
+
+.row.user {
+  justify-content: flex-end;
+}
+
+.row.assistant {
+  justify-content: flex-start;
+}
+
+.row.error {
+  justify-content: flex-start;
+}
+
+.bubble {
+  width: 286px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background-color: #292731;
+}
+
+.bubble.user {
+  background-color: #4f378b;
+  border-bottom-right-radius: 4px;
+}
+
+.bubble.assistant {
+  background-color: #292731;
+  border-bottom-left-radius: 4px;
+}
+
+.bubble.error {
+  background-color: #8c1d18;
+  border-bottom-left-radius: 4px;
+}
+
+.bubble.thinking {
+  width: 124px;
+}
+
+.btext {
+  font-size: 24px;
+  color: #e6e1e5;
+}
+
+.btext.user {
+  color: #eaddff;
+}
+
+.btext.error {
+  color: #f9dedc;
+  font-size: 18px;
+}
+
+.btext.assistant {
+  color: #e6e1e5;
+}
+
+.bottom-space {
+  height: 10px;
+}
+
+.retry {
+  position: absolute;
+  left: 10px;
+  bottom: 70px;
+  width: 316px;
+  height: 36px;
+  border-radius: 10px;
+  background-color: #633b48;
+  justify-content: center;
+  align-items: center;
+}
+
+.retry-t {
+  font-size: 14px;
+  color: #efb8c8;
+}
+
+.inputbar {
+  height: 66px;
+  flex-shrink: 0;
+  flex-direction: row;
+  align-items: center;
+  padding: 0 8px;
+  background-color: #121116;
+}
+
+.input-area {
+  flex: 1;
+  height: 50px;
+  border-radius: 25px;
+  background-color: #1e1d24;
+  padding: 0 14px;
+  justify-content: center;
+}
+
+.ph {
+  font-size: 21px;
+  color: #938f99;
+  lines: 1;
+}
+
+.input-text {
+  font-size: 22px;
+  color: #e6e1e5;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.caret {
+  color: #d0bcff;
+}
+
+.send {
+  width: 72px;
+  height: 50px;
+  margin-left: 8px;
+  border-radius: 25px;
+  background-color: #d0bcff;
+  justify-content: center;
+  align-items: center;
+}
+
+.send-disabled {
+  opacity: 0.5;
+}
+
+.send-t {
+  font-size: 19px;
+  font-weight: bold;
+  color: #381e72;
+}
+</style>

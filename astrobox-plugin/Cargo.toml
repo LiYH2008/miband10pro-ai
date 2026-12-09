@@ -1,0 +1,19 @@
+[package]
+name = "liyh_ai_companion"
+version = "1.1.2"
+edition = "2024"
+license = "AGPL-3.0-only"
+repository = "https://github.com/LiYH2008/miband10pro-ai"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wit-bindgen = { version = "=0.62.0", features = ["async", "inter-task-wakeup"] }
+serde_json = "1.0"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+

@@ -1,0 +1,338 @@
+<template>
+  <div class="kb">
+    <div class="bar">
+      <text class="composing">{{ composing }}</text>
+      <scroll class="cands" id="candscroll" scroll-x="{{ true }}" if="{{ cands.length > 0 }}">
+        <div class="candrow" style="width: {{ candW }}px">
+          <div class="cand" for="{{ cands }}" @click="pick($idx)">
+            <text class="cand-t">{{ cands[$idx].text }}</text>
+          </div>
+        </div>
+      </scroll>
+    </div>
+
+    <!-- 三页键盘：字母左半 / 字母右半 / 数字符号，左右滑动切换 -->
+    <swiper class="kswipe" index="{{ page }}" loop="false" indicator="false" @change="onSwipe">
+      <div class="kpage">
+        <div class="row">
+          <div class="key" @click="tap('q')"><text class="kl">q</text></div>
+          <div class="key" @click="tap('w')"><text class="kl">w</text></div>
+          <div class="key" @click="tap('e')"><text class="kl">e</text></div>
+          <div class="key" @click="tap('r')"><text class="kl">r</text></div>
+          <div class="key" @click="tap('t')"><text class="kl">t</text></div>
+        </div>
+        <div class="row">
+          <div class="key" @click="tap('a')"><text class="kl">a</text></div>
+          <div class="key" @click="tap('s')"><text class="kl">s</text></div>
+          <div class="key" @click="tap('d')"><text class="kl">d</text></div>
+          <div class="key" @click="tap('f')"><text class="kl">f</text></div>
+          <div class="key" @click="tap('g')"><text class="kl">g</text></div>
+        </div>
+        <div class="row">
+          <div class="key key-fn {{ shift ? 'key-on' : '' }}" @click="toggleShift"><text class="kl">{{ shift ? 'A' : '大写' }}</text></div>
+          <div class="key" @click="tap('z')"><text class="kl">z</text></div>
+          <div class="key" @click="tap('x')"><text class="kl">x</text></div>
+          <div class="key" @click="tap('c')"><text class="kl">c</text></div>
+          <div class="key" @click="tap('v')"><text class="kl">v</text></div>
+        </div>
+      </div>
+
+      <div class="kpage">
+        <div class="row">
+          <div class="key" @click="tap('y')"><text class="kl">y</text></div>
+          <div class="key" @click="tap('u')"><text class="kl">u</text></div>
+          <div class="key" @click="tap('i')"><text class="kl">i</text></div>
+          <div class="key" @click="tap('o')"><text class="kl">o</text></div>
+          <div class="key" @click="tap('p')"><text class="kl">p</text></div>
+        </div>
+        <div class="row">
+          <div class="key" @click="tap('h')"><text class="kl">h</text></div>
+          <div class="key" @click="tap('j')"><text class="kl">j</text></div>
+          <div class="key" @click="tap('k')"><text class="kl">k</text></div>
+          <div class="key" @click="tap('l')"><text class="kl">l</text></div>
+          <div class="key key-fn {{ shift ? 'key-on' : '' }}" @click="toggleShift"><text class="kl">{{ shift ? 'A' : '大写' }}</text></div>
+        </div>
+        <div class="row">
+          <div class="key" @click="tap('b')"><text class="kl">b</text></div>
+          <div class="key" @click="tap('n')"><text class="kl">n</text></div>
+          <div class="key" @click="tap('m')"><text class="kl">m</text></div>
+          <div class="key key-fn" @click="tap('，')"><text class="kl">，</text></div>
+          <div class="key key-fn" @click="tap('。')"><text class="kl">。</text></div>
+        </div>
+      </div>
+
+      <div class="kpage">
+        <div class="row">
+          <div class="key" @click="tap('1')"><text class="kl">1</text></div>
+          <div class="key" @click="tap('2')"><text class="kl">2</text></div>
+          <div class="key" @click="tap('3')"><text class="kl">3</text></div>
+          <div class="key" @click="tap('4')"><text class="kl">4</text></div>
+          <div class="key" @click="tap('5')"><text class="kl">5</text></div>
+        </div>
+        <div class="row">
+          <div class="key" @click="tap('6')"><text class="kl">6</text></div>
+          <div class="key" @click="tap('7')"><text class="kl">7</text></div>
+          <div class="key" @click="tap('8')"><text class="kl">8</text></div>
+          <div class="key" @click="tap('9')"><text class="kl">9</text></div>
+          <div class="key" @click="tap('0')"><text class="kl">0</text></div>
+        </div>
+        <div class="row">
+          <div class="key key-fn" @click="tap('-')"><text class="kl">-</text></div>
+          <div class="key key-fn" @click="tap('_')"><text class="kl">_</text></div>
+          <div class="key key-fn" @click="tap('/')"><text class="kl">/</text></div>
+          <div class="key key-fn" @click="tap(':')"><text class="kl">:</text></div>
+          <div class="key key-fn" @click="tap('@')"><text class="kl">@</text></div>
+        </div>
+      </div>
+    </swiper>
+
+    <div class="row row-bottom">
+      <div class="key key-fn" @click="togglePage"><text class="kl">{{ page === 2 ? 'ABC' : '123' }}</text></div>
+      <div class="key key-fn" @click="toggleMode"><text class="kl">{{ mode === 'cn' ? '中' : '英' }}</text></div>
+      <div class="key key-space" @click="space"><text class="kl">空格</text></div>
+      <div class="key key-fn" @click="del"><text class="kl">退格</text></div>
+      <div class="key key-fn" @click="close"><text class="kl">完成</text></div>
+    </div>
+  </div>
+</template>
+
+<script>
+import { candidates } from '../../common/pinyin.js';
+
+export default {
+  props: {
+    startMode: {
+      default: 'cn',
+    },
+  },
+  data: {
+    mode: 'cn',
+    page: 0,
+    shift: false,
+    buffer: '',
+    cands: [],
+    candW: 0,
+    composing: '拼音 / English',
+  },
+  onInit() {
+    if (this.startMode === 'en') this.mode = 'en';
+    this.lastTapAt = 0;
+    this.refresh();
+  },
+  /** 事件统一用对象传递，父组件从 evt.detail.text 取值 */
+  emitText(name, text) {
+    this.$emit(name, { text: text, value: text });
+  },
+  refresh() {
+    const list = this.mode === 'cn' && this.buffer ? candidates(this.buffer, 24) : [];
+    const hint = this.page === 0 ? '左半' : this.page === 1 ? '右半' : '数字';
+    this.cands = list;
+    this.candW = this.measureCandidates(list);
+    this.composing = this.mode === 'cn'
+      ? (this.buffer ? `拼音 ${this.buffer}` : hint)
+      : `EN·${hint}`;
+    if (list.length > 0) {
+      const self = this;
+      setTimeout(() => self.resetCandScroll(), 30);
+    }
+  },
+  /** 候选条是横向 scroll，需要手动给出内容宽度，并保证首选项可见 */
+  measureCandidates(list) {
+    let w = 0;
+    for (let i = 0; i < list.length; i++) {
+      const n = String(list[i].text || '').length;
+      w += Math.max(38, n * 16 + 10) + 3;
+    }
+    return w + 2;
+  },
+  resetCandScroll() {
+    const el = typeof this.$element === 'function' ? this.$element('candscroll') : null;
+    if (el && typeof el.scrollTo === 'function') {
+      el.scrollTo({ left: 0, top: 0 });
+    }
+  },
+  onSwipe(e) {
+    const d = e && e.detail ? e.detail : e;
+    const idx = d && d.index !== undefined ? Number(d.index) : 0;
+    this.page = idx >= 0 && idx <= 2 ? idx : 0;
+    this.refresh();
+  },
+  togglePage() {
+    this.page = this.page === 2 ? 0 : 2;
+    this.refresh();
+  },
+  tap(k) {
+    const ch = String(k);
+    if (this.mode === 'cn' && /^[a-z]$/.test(ch)) {
+      if (this.buffer.length >= 24) return;
+      this.buffer += ch;
+      this.shift = false;
+      this.refresh();
+      return;
+    }
+    if (this.mode === 'en' && /^[a-z]$/.test(ch)) {
+      this.emitText('commit', this.shift ? ch.toUpperCase() : ch);
+      this.shift = false;
+      return;
+    }
+    if (this.page === 2) {
+      this.emitText('commit', ch);
+      return;
+    }
+    if (this.mode === 'cn') {
+      const map = {
+        ',': '，', '.': '。', '?': '？', '!': '！', ':': '：',
+        ';': '；', '(': '（', ')': '）', '-': '－', '~': '～',
+      };
+      if (map[ch]) {
+        this.emitText('commit', map[ch]);
+        return;
+      }
+    }
+    this.emitText('commit', ch === '＆' ? '&' : ch);
+  },
+  toggleShift() {
+    this.shift = !this.shift;
+  },
+  toggleMode() {
+    this.mode = this.mode === 'cn' ? 'en' : 'cn';
+    this.buffer = '';
+    this.refresh();
+  },
+  pick(i) {
+    const item = this.cands[i];
+    if (!item) return;
+    this.emitText('commit', item.text);
+    this.buffer = this.buffer.slice(item.consume);
+    this.refresh();
+  },
+  space() {
+    if (this.mode === 'cn' && this.cands.length > 0) {
+      this.pick(0);
+      return;
+    }
+    this.emitText('commit', ' ');
+  },
+  del() {
+    if (this.mode === 'cn' && this.buffer) {
+      this.buffer = this.buffer.slice(0, -1);
+      this.refresh();
+      return;
+    }
+    this.$emit('delete', { n: 1 });
+  },
+  close() {
+    this.buffer = '';
+    this.refresh();
+    this.$emit('close', {});
+  },
+  resetInput() {
+    this.buffer = '';
+    this.refresh();
+  },
+};
+</script>
+
+<style>
+.kb {
+  width: 100%;
+  height: 302px;
+  flex-shrink: 0;
+  flex-direction: column;
+  background-color: #1a191f;
+  padding: 4px 2px 6px 2px;
+}
+
+.bar {
+  height: 34px;
+  flex-direction: row;
+  align-items: center;
+}
+
+.composing {
+  width: 84px;
+  font-size: 17px;
+  color: #938f99;
+  lines: 1;
+}
+
+.cands {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+}
+
+.candrow {
+  height: 34px;
+  flex-direction: row;
+  align-items: center;
+}
+
+.cand {
+  height: 30px;
+  min-width: 38px;
+  padding: 0 5px;
+  margin-right: 3px;
+  border-radius: 15px;
+  background-color: #4a4458;
+  justify-content: center;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.cand-t {
+  font-size: 16px;
+  color: #e8def8;
+  lines: 1;
+}
+
+.kswipe {
+  width: 100%;
+  height: 192px;
+}
+
+.kpage {
+  width: 100%;
+  height: 192px;
+  flex-direction: column;
+}
+
+.row {
+  flex-direction: row;
+  height: 60px;
+  margin-top: 4px;
+}
+
+.key {
+  flex: 1;
+  height: 60px;
+  margin-left: 2px;
+  border-radius: 9px;
+  background-color: #292731;
+  justify-content: center;
+  align-items: center;
+}
+
+.key-fn {
+  flex: 1.2;
+  background-color: #34323d;
+}
+
+.key-on {
+  background-color: #4f378b;
+}
+
+.kl {
+  font-size: 22px;
+  color: #e6e1e5;
+  lines: 1;
+}
+
+.key-space {
+  flex: 2.4;
+}
+
+.row-bottom {
+  margin-top: 6px;
+}
+</style>

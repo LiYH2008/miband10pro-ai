@@ -1,0 +1,19 @@
+{
+  "name": "liyh-band-ai-chat",
+  "version": "1.0.0",
+  "description": "腕上AI - 小米手环 10 Pro AI 对话快应用（MD3）",
+  "private": true,
+  "scripts": {
+    "build": "aiot build --enable-jsc",
+    "release": "aiot release --enable-jsc"
+  },
+  "devDependencies": {
+    "aiot-toolkit": "^2.0.5",
+    "@aiot-toolkit/jsc": "^1.0.10"
+  },
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LiYH2008/miband10pro-ai.git"
+  }
+}
