@@ -174,6 +174,164 @@ pub fn decode_band_event(payload: &str) -> Option<BandEvent> {
     }
 }
 
+/// 日志脱敏：任何要落盘的文本都先过这里。
+///
+/// 1. 键名命中敏感词的字符串值整体替换成 `***`（含 `payloadText` 里二次编码的 JSON）；
+/// 2. 残留的 `sk-...` 形状密钥替换成 `sk-***`；
+/// 3. 超长文本截断，避免把整段配置写进日志。
+pub fn redact_secrets(input: &str) -> String {
+    if let Ok(mut val) = serde_json::from_str::<Value>(input) {
+        redact_value(&mut val);
+        if let Ok(text) = serde_json::to_string(&val) {
+            return truncate_for_log(&text);
+        }
+    }
+    truncate_for_log(&mask_secret_tokens(input))
+}
+
+fn redact_value(v: &mut Value) {
+    match v {
+        Value::Object(map) => {
+            for (k, val) in map.iter_mut() {
+                if is_sensitive_key(k) {
+                    if !val.is_null() {
+                        *val = Value::String("***".to_string());
+                    }
+                } else {
+                    redact_value(val);
+                }
+            }
+        }
+        Value::Array(items) => {
+            for item in items.iter_mut() {
+                redact_value(item);
+            }
+        }
+        Value::String(s) => {
+            // payloadText 常把内层报文再编码成字符串，先解开再清洗一遍。
+            if let Ok(mut inner) = serde_json::from_str::<Value>(s) {
+                if inner.is_object() || inner.is_array() {
+                    redact_value(&mut inner);
+                    if let Ok(text) = serde_json::to_string(&inner) {
+                        *s = text;
+                        return;
+                    }
+                }
+            }
+            *s = mask_secret_tokens(s);
+        }
+        _ => {}
+    }
+}
+
+fn is_sensitive_key(key: &str) -> bool {
+    let normalized: String = key
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric())
+        .collect::<String>()
+        .to_ascii_lowercase();
+    matches!(
+        normalized.as_str(),
+        "apikey"
+            | "key"
+            | "token"
+            | "accesstoken"
+            | "refreshtoken"
+            | "secret"
+            | "clientsecret"
+            | "password"
+            | "pwd"
+            | "authorization"
+            | "auth"
+    )
+}
+
+/// 把 `sk-xxxxxxxx`、`Bearer xxx` 这类裸密钥替换成占位符。
+fn mask_secret_tokens(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        let at_sk = i + 3 <= bytes.len() && text[i..].starts_with("sk-");
+        if at_sk {
+            let mut j = i + 3;
+            while j < bytes.len() {
+                let c = bytes[j] as char;
+                if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                    j += 1;
+                } else {
+                    break;
+                }
+            }
+            if j - (i + 3) >= 8 {
+                out.push_str("sk-***");
+                i = j;
+                continue;
+            }
+        }
+        let bearer = text[i..].to_ascii_lowercase().starts_with("bearer ");
+        if bearer {
+            let start = i + 7;
+            let mut j = start;
+            while j < bytes.len() {
+                let c = bytes[j] as char;
+                if c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.' {
+                    j += 1;
+                } else {
+                    break;
+                }
+            }
+            if j - start >= 8 {
+                out.push_str("Bearer ***");
+                i = j;
+                continue;
+            }
+        }
+        let ch_len = text[i..].chars().next().map(|c| c.len_utf8()).unwrap_or(1);
+        out.push_str(&text[i..i + ch_len]);
+        i += ch_len;
+    }
+    out
+}
+
+fn truncate_for_log(text: &str) -> String {
+    const MAX: usize = 512;
+    if text.len() <= MAX {
+        return text.to_string();
+    }
+    let mut end = MAX;
+    while end > 0 && !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    format!("{}…({}B)", &text[..end], text.len())
+}
+
+/// 互联收包的安全摘要：只给类型、长度和“是否带 Key”，不含任何配置值。
+pub fn summarize_event_for_log(payload: &str) -> String {
+    let len = payload.len();
+    let Some(ev) = decode_band_event(payload) else {
+        return format!("unparsed {len}B");
+    };
+    match ev {
+        BandEvent::Config(cfg) => format!(
+            "ai_config {len}B apiKey={}",
+            if cfg.api_key.is_empty() { "empty" } else { "set" }
+        ),
+        BandEvent::Ack { ok, version_name, .. } => format!(
+            "ai_config_ack {len}B ok={ok} ver={version_name}"
+        ),
+        BandEvent::Pong { version_name, version_code } => {
+            format!("ai_pong {len}B ver={version_name}/{version_code}")
+        }
+        BandEvent::HsPong { session } => format!("hs_pong {len}B session_len={}", session.len()),
+        BandEvent::AppHello { version_name, version_code } => {
+            format!("app_hello {len}B ver={version_name}/{version_code}")
+        }
+        BandEvent::Error { message } => format!("error {len}B message_len={}", message.chars().count()),
+    }
+}
+
+
 /// 从 UI 事件的 payload 中取出输入框当前值。
 ///
 /// 宿主可能直接给裸文本，也可能给 `{"value":..}`、`{"target":{"value":..}}`、
@@ -297,5 +455,46 @@ mod tests {
         );
         assert_eq!(extract_input_value(r#""{\"value\":\"double\"}""#), "double");
         assert_eq!(extract_input_value(""), "");
+    }
+
+    #[test]
+    fn redacts_api_key_in_config_message() {
+        let msg = r#"{"type":"ai_config","config":{"endpoint":"openai","baseUrl":"https://x.dev","apiKey":"sk-abcdefgh12345678","model":"gpt-4o","systemPrompt":"hi"}}"#;
+        let safe = redact_secrets(msg);
+        assert!(!safe.contains("sk-abcdefgh12345678"), "apiKey 必须被掩码：{safe}");
+        assert!(safe.contains("***"));
+        assert!(safe.contains("https://x.dev"));
+    }
+
+    #[test]
+    fn redacts_double_encoded_payload_text() {
+        let inner = r#"{"type":"ai_config","config":{"apiKey":"plain-key-value"}}"#;
+        let wrapped = json!({ "payloadText": inner }).to_string();
+        let safe = redact_secrets(&wrapped);
+        assert!(!safe.contains("plain-key-value"), "二次编码的 apiKey 也要掩码：{safe}");
+    }
+
+    #[test]
+    fn masks_bare_secret_tokens() {
+        let text = "Authorization: Bearer abcdefgh12345678 key sk-zzzzzzzzzzzz done";
+        let safe = redact_secrets(text);
+        assert!(!safe.contains("abcdefgh12345678"), "Bearer token 必须掩码：{safe}");
+        assert!(!safe.contains("sk-zzzzzzzzzzzz"), "sk- 密钥必须掩码：{safe}");
+    }
+
+    #[test]
+    fn summarize_never_leaks_key() {
+        let msg = r#"{"type":"ai_config","config":{"endpoint":"openai","baseUrl":"https://x.dev","apiKey":"sk-abcdefgh12345678","model":"gpt-4o","systemPrompt":"secret prompt"}}"#;
+        let s = summarize_event_for_log(msg);
+        assert!(s.starts_with("ai_config"), "摘要要保留类型：{s}");
+        assert!(!s.contains("sk-"), "摘要不能出现密钥：{s}");
+        assert!(!s.contains("x.dev"), "摘要不能出现配置值：{s}");
+        assert!(s.contains("apiKey=set"));
+    }
+
+    #[test]
+    fn summarize_marks_missing_key() {
+        let msg = r#"{"type":"ai_config","config":{"apiKey":""}}"#;
+        assert!(summarize_event_for_log(msg).contains("apiKey=empty"));
     }
 }

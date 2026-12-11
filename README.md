@@ -4,10 +4,18 @@
 
 - 手环端：`band-app/` → `com.liyh.aichat.release.1.1.6.rpk`
 - 电脑端：`astrobox-plugin/` → `腕上AI伴侣.abp`
-- 版本：手环 1.1.6 / 插件 1.1.x　作者：LiYH
+- 版本：手环 1.1.6 / 插件 1.1.4　作者：LiYH
 - 项目状态：初步测试版本，主流程已跑通；发现问题请提 Issue，欢迎 PR
 - 仓库：<https://github.com/LiYH2008/miband10pro-ai>
 - 许可证：GNU Affero General Public License v3.0（AGPL-3.0）
+
+## 插件 1.1.4 日志脱敏（官方源审核修订）
+
+- 删除收包时打印完整互联报文的行为，改为只输出事件类型、字节长度与 Key 是否已设置。
+- 新增 `protocol::redact_secrets`：敏感键名（`apiKey` / `token` / `secret` / `password` 等）整体掩码，`sk-...` 与 `Bearer ...` 形状密钥替换为占位符，`payloadText` 二次编码的内容也会先解开再清洗。
+- 解析失败只记录 `unparsed <长度>`，不落原文。
+- API Key 的「当前值」提示行改为首尾掩码，不再显示完整密钥。
+- 新增 4 个脱敏单元测试，`cargo test --lib --target x86_64-pc-windows-gnu` 全部通过。
 
 ## 1.1.6 请求超时与候选词
 
@@ -57,6 +65,18 @@ AstroBox 插件（`腕上AI伴侣`）
 - 一键拉起手环应用并推送配置，等待手环 `ai_config_ack` 确认
 - 从手环读取现有配置回填（插件宿主没有持久化存储，重开插件后用它恢复表单）
 - 显示手环连接状态、应用是否安装、手环端版本
+
+## 日志与隐私
+
+插件不把互联报文原文写进日志，避免 API Key 随日志落盘：
+
+- 收包日志只输出事件类型、字节长度和「Key 是否已设置」，不输出任何配置值。
+- 解析失败时只记录 `unparsed <长度>`，同样不输出原文。
+- 通用脱敏函数 `protocol::redact_secrets` 会掩码 `apiKey` / `token` / `secret` / `password` 等键，并把 `sk-...`、`Bearer ...` 形状的密钥替换成占位符，含 `payloadText` 二次编码的情况。
+- API Key 的「当前值」提示行只显示首尾片段，不显示完整密钥。
+- API Key 只保存在手环本地存储，插件不上传到任何服务器。
+
+单元测试覆盖了上述脱敏行为（`cargo test --lib --target x86_64-pc-windows-gnu`）。
 
 ## 快速开始
 

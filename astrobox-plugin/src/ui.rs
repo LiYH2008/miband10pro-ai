@@ -482,7 +482,8 @@ pub async fn handle_timer_event(payload: &str) {
 }
 
 pub async fn handle_interconnect_message(payload: &str) {
-    eprintln!("[腕上AI] interconnect recv: {}", payload);
+    // 只记录类型与长度，绝不打印报文原文（其中可能带 apiKey）。
+    eprintln!("[腕上AI] interconnect recv: {}", protocol::summarize_event_for_log(payload));
     let Some(ev) = protocol::decode_band_event(payload) else {
         return;
     };
@@ -839,12 +840,12 @@ fn redraw() {
             ))
             .child(text_field(
                 "API Key",
-                "只保存在手环本机设置中，插件不会上传到任何第三方。",
+                "只保存在手环本机设置中，插件不会上传到任何第三方，也不会写入日志。",
                 md3_input("in_key", &st.cfg.api_key, "sk-..."),
                 "paste_key",
                 "clear_key",
                 &st.cfg.api_key,
-                false,
+                true,
             ))
             .child(text_field(
                 "模型名称",
