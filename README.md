@@ -4,14 +4,14 @@
 
 一个给小米手环 10 Pro（Vela 快应用）用的 AI 聊天应用，外加一个 AstroBox 插件，用来在电脑上把接口配置一键推到手表。
 
-- 手环端：`band-app/` → `com.liyh.aichat.release.1.1.6.rpk`
+- 手环端：`band-app/` → `com.liyh.aichat.release.1.1.7.rpk`
 - 电脑端：`astrobox-plugin/` → `腕上AI伴侣.abp`
-- 版本：手环 1.1.6 / 插件 1.1.4　作者：LiYH
+- 版本：手环 1.1.7 / 插件 1.1.4　作者：LiYH
 - 项目状态：初步测试版本，主流程已跑通；发现问题请提 Issue，欢迎 PR
 - 仓库：<https://github.com/LiYH2008/miband10pro-ai>
 - 许可证：GNU Affero General Public License v3.0（AGPL-3.0）
 
-## 1.1.6 界面完全重构（HyperOS 风格）
+## 1.1.7 界面完全重构（HyperOS 风格）
 
 界面参考 [无源流沙](https://www.bandbbs.cn/threads/14585) 的小米手环开源界面规范与设计素材重做，功能逻辑与通信协议未变。
 
@@ -20,7 +20,7 @@
 - **聊天页重排**：顶部状态栏时钟 + 标题栏、AI 头像与名称、模型标签胶囊、空状态引导卡、思考中胶囊、独立的错误气泡样式，滚动区上下用渐隐遮罩收边。
 - **设置页 / 关于页 / 输入页同步重排**：分组卡片、开关与芯片尺寸、行高、左右留白统一，设置项不再横向溢出。
 - **键盘外观重做**：候选条保持 24 个候选横向滚动，键位尺寸、圆角、按压态与底行功能键按新规范重新绘制。
-- 手环端版本仍为 1.1.6（11006）。
+- 手环端版本 1.1.7（11007）。
 
 ## 插件 1.1.4 日志脱敏（官方源审核修订）
 
@@ -93,7 +93,7 @@ AstroBox 插件（`腕上AI伴侣`）
 
 ## 快速开始
 
-1. 获取手环端 rpk：从 [Releases](https://github.com/LiYH2008/miband10pro-ai/releases) 下载（如暂未上传，按下方“构建”章节生成），再用 AstroBox 的第三方应用安装功能安装（也可用小米运动健康的调试安装入口）。请把手环端更新到 **1.1.6**；插件依赖 `hs_ping` 握手，旧手环包不会应答。
+1. 获取手环端 rpk：从 [Releases](https://github.com/LiYH2008/miband10pro-ai/releases) 下载（如暂未上传，按下方“构建”章节生成），再用 AstroBox 的第三方应用安装功能安装（也可用小米运动健康的调试安装入口）。请把手环端更新到 **1.1.7**；插件依赖 `hs_ping` 握手，旧手环包不会应答。
 2. 获取插件 `.abp`：从 Releases 下载或按“构建”章节生成，然后在 AstroBox → 插件 → 从本地安装，覆盖旧版后重启插件。
 3. 在 AstroBox 插件市场安装并启用 **FetchBridge** 网桥，并在它里面把应用包名 `com.liyh.aichat` 设为「监听」（手环固件没有 `system.fetch`，联网必须由电脑侧转发）。
 4. 打开插件，填写端点与密钥，点「推送到手环」；会先经历 1～3 秒“建立互通通道”，手环端回应后自动推送并显示成功。
@@ -118,7 +118,7 @@ AstroBox 插件（`腕上AI伴侣`）
 cd band-app
 npm install
 npm run build      # 调试包，自签 debug 证书
-npm run release    # 发布包：dist/com.liyh.aichat.release.1.1.6.rpk
+npm run release    # 发布包：dist/com.liyh.aichat.release.1.1.7.rpk
 ```
 
 依赖 `aiot-toolkit` 2.0.5 与 `@aiot-toolkit/jsc`。仓库不包含任何签名私钥；`band-app/sign/` 已被 `.gitignore` 排除，构建发布包前请按 AIoT 文档配置自己的证书（或使用调试签名）。
@@ -201,7 +201,7 @@ cargo test --target x86_64-pc-windows-msvc
 - [AstroBox](https://github.com/AstralSightStudios/AstroBox-Repo)：跨平台穿戴设备工具箱，提供设备连接、快应用安装与插件运行时。
 - [AstroBox 官方插件源](https://github.com/AstralSightStudios/AstroBox-NG-Plugin-Repo)：插件的分发与审核。
 - [MiWear InterconnectFetch（FetchBridge 网桥）](https://github.com/AstralSightStudios/AstroBox-NG-Plugin-MiWear-InterconnectFetch)：手环固件没有 `system.fetch`，联网请求由它转发。
-- [无源流沙](https://www.bandbbs.cn/threads/14585)：小米手环开源界面规范与设计素材，1.1.6 界面重构参考其开源界面。
+- [无源流沙](https://www.bandbbs.cn/threads/14585)：小米手环开源界面规范与设计素材，1.1.7 界面重构参考其开源界面。
 
 ## 反馈与贡献
 

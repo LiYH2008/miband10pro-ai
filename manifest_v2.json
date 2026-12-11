@@ -21,17 +21,17 @@
   "links": [],
   "downloads": {
     "xmb10p": {
-      "version": "1.1.6",
-      "file_name": "downloads/com.liyh.aichat.release.1.1.6.rpk",
-      "versionCode": 11006
+      "version": "1.1.7",
+      "file_name": "downloads/com.liyh.aichat.release.1.1.7.rpk",
+      "versionCode": 11007
     }
   },
   "ext": {
     "trialDownloads": {
       "xmb9p": {
-        "version": "1.1.6",
-        "file_name": "downloads/trial/com.liyh.aichat.release.1.1.6.rpk",
-        "versionCode": 11006
+        "version": "1.1.7",
+        "file_name": "downloads/trial/com.liyh.aichat.release.1.1.7.rpk",
+        "versionCode": 11007
       }
     },
     "bundledResources": {
