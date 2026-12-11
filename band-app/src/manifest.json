@@ -20,6 +20,9 @@
     "logLevel": "warn",
     "designWidth": 336
   },
+  "display": {
+    "backgroundColor": "#000000"
+  },
   "router": {
     "entry": "pages/chat",
     "pages": {

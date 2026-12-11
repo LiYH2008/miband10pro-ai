@@ -3,23 +3,33 @@
 <template>
   <div class="page">
     <div class="header">
-      <div class="hbtn" @click="cancel"><text class="hbtn-t">取消</text></div>
-      <text class="title">{{ title }}</text>
-      <div class="hbtn hbtn-main" @click="save"><text class="hbtn-main-t">完成</text></div>
+      <image class="btn-tl" src="/common/ui/back.png" @click="cancel" />
+      <div class="header-mid">
+        <text class="clock-t">{{ clock }}</text>
+        <text class="title">{{ title }}</text>
+      </div>
+      <image class="btn-tr" src="/common/ui/check.png" @click="save" />
     </div>
 
     <div class="box">
-      <div class="txtrow">
+      <div class="txtrow" if="{{ draft.length > 0 }}">
         <text class="txt">{{ dispBefore }}</text>
         <text class="cursor">|</text>
         <text class="txt">{{ dispAfter }}</text>
       </div>
+      <div class="txtrow" if="{{ draft.length === 0 }}">
+        <text class="cursor">|</text>
+        <text class="ph">使用下方键盘输入…</text>
+      </div>
     </div>
 
     <div class="tools">
-      <div class="tool" @click="clearAll"><text class="tool-t">清空</text></div>
-      <div class="tool" @click="moveLeft"><text class="tool-t">◀ 光标</text></div>
-      <div class="tool" @click="moveRight"><text class="tool-t">光标 ▶</text></div>
+      <div class="tools-left">
+        <div class="tool" @click="clearAll"><text class="tool-t">清空</text></div>
+        <div class="tool-nav" @click="moveLeft"><text class="tool-t">◀</text></div>
+        <div class="tool-nav" @click="moveRight"><text class="tool-t">▶</text></div>
+      </div>
+      <text class="count-t">{{ draft.length }} 字</text>
     </div>
 
     <ai-kbd @commit="onComplete" @delete="onDelete" @close="save"></ai-kbd>
@@ -29,6 +39,7 @@
 <script>
 import router from '@system.router';
 import { readEdit, finishEdit, cancelEdit } from '../../common/editor.js';
+import { getClockText } from '../../common/theme.js';
 
 /** 单字符宽度单位：中文/全角/大写/w/m 记 2，其余记 1 */
 function charUnits(ch) {
@@ -49,9 +60,11 @@ export default {
     cursor: 0,
     dispBefore: '',
     dispAfter: '',
+    clock: '09:28',
   },
 
   async onInit() {
+    this.clock = getClockText();
     const info = await readEdit();
     this.field = info.field || 'chat';
     this.title = info.label || '输入';
@@ -60,8 +73,12 @@ export default {
     this.refreshWindow();
   },
 
+  onShow() {
+    this.clock = getClockText();
+  },
+
   refreshWindow() {
-    const total = 24; // 可视区总宽度单位
+    const total = 22; // 适配 23px 字号与 288px 内宽的可视窗口
     let before = '';
     let used = 0;
     for (let i = this.cursor - 1; i >= 0; i--) {
@@ -149,54 +166,66 @@ export default {
   width: 100%;
   height: 100%;
   flex-direction: column;
-  background-color: #121116;
+  background-color: #000000;
 }
 
 .header {
-  height: 56px;
+  height: 74px;
+  width: 336px;
   flex-shrink: 0;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 10px;
-}
-
-.title {
-  font-size: 22px;
-  font-weight: bold;
-  color: #e6e1e5;
-}
-
-.hbtn {
-  height: 34px;
-  padding: 0 12px;
-  border-radius: 17px;
-  background-color: #292731;
+  position: relative;
   justify-content: center;
   align-items: center;
 }
 
-.hbtn-main {
-  background-color: #d0bcff;
+.btn-tl {
+  position: absolute;
+  top: 2px;
+  left: 6px;
+  width: 72px;
+  height: 72px;
 }
 
-.hbtn-t {
-  font-size: 17px;
-  color: #cac4d0;
+.btn-tr {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  width: 72px;
+  height: 72px;
 }
 
-.hbtn-main-t {
-  font-size: 16px;
+.header-mid {
+  width: 172px;
+  height: 68px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.clock-t {
+  font-size: 19px;
   font-weight: bold;
-  color: #381e72;
+  color: rgba(255, 255, 255, 0.56);
+  lines: 1;
+}
+
+.title {
+  font-size: 25px;
+  font-weight: bold;
+  color: #ffffff;
+  lines: 1;
+  text-overflow: ellipsis;
 }
 
 .box {
-  height: 70px;
-  margin: 4px 10px 6px 10px;
-  padding: 0 12px;
-  border-radius: 14px;
-  background-color: #1e1d24;
+  height: 60px;
+  width: 324px;
+  flex-shrink: 0;
+  margin: 2px 6px 4px 6px;
+  padding: 0 18px;
+  border-radius: 28px;
+  background-color: #161618;
+  border: 2px solid #2e2e32;
   justify-content: center;
 }
 
@@ -207,39 +236,71 @@ export default {
 }
 
 .txt {
-  font-size: 24px;
-  color: #e6e1e5;
+  font-size: 23px;
+  color: #ffffff;
   lines: 1;
   flex-shrink: 0;
 }
 
+.ph {
+  font-size: 20px;
+  color: rgba(255, 255, 255, 0.36);
+  lines: 1;
+  margin-left: 2px;
+}
+
 .cursor {
   font-size: 24px;
-  color: #d0bcff;
+  color: #0d84ff;
   font-weight: bold;
   flex-shrink: 0;
 }
 
 .tools {
-  height: 36px;
+  height: 32px;
+  width: 320px;
   flex-shrink: 0;
+  margin: 2px 8px 4px 8px;
   flex-direction: row;
-  justify-content: center;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.tools-left {
+  flex-direction: row;
   align-items: center;
 }
 
 .tool {
-  height: 32px;
-  margin: 0 5px;
-  padding: 0 12px;
-  border-radius: 16px;
-  background-color: #292731;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 15px;
+  background-color: #262626;
+  border: 1px solid #353538;
+  justify-content: center;
+  align-items: center;
+}
+
+.tool-nav {
+  height: 30px;
+  width: 48px;
+  margin-left: 6px;
+  border-radius: 15px;
+  background-color: #262626;
+  border: 1px solid #353538;
   justify-content: center;
   align-items: center;
 }
 
 .tool-t {
-  font-size: 15px;
-  color: #cac4d0;
+  font-size: 16px;
+  font-weight: bold;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.count-t {
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.45);
+  margin-right: 4px;
 }
 </style>

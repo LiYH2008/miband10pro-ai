@@ -2,47 +2,101 @@
 
 <template>
   <div class="page">
-    <div class="header">
-      <div class="brand">
-        <div class="dot"></div>
-        <text class="title">腕上AI</text>
-      </div>
-      <div class="hbtn" @click="goSettings">
-        <text class="hbtn-t">设置</text>
-      </div>
-    </div>
-
     <scroll class="chat" scroll-y="true" scroll-top="{{ scrollTop }}">
-      <div class="tip" if="{{ tip }}">
-        <text class="tip-t">{{ tip }}</text>
-      </div>
+      <div class="top-spacer"></div>
 
-      <div class="row {{ $item.role }}" for="{{ messages }}">
-        <div class="bubble {{ $item.role }}" style="width: {{ $item.w }}px;">
-          <text class="btext {{ $item.role }}">{{ $item.content }}</text>
+      <!-- 提示条（推送成功或已有历史记录但未配置时显示） -->
+      <div class="tip-wrap" if="{{ tip && (messages.length > 0 || tipKind === 'ok') }}" @click="onTipTap">
+        <div class="{{ tipKind === 'ok' ? 'tip-card-ok' : 'tip-card-warn' }}">
+          <div class="{{ tipKind === 'ok' ? 'tip-dot-ok' : 'tip-dot-warn' }}"></div>
+          <text class="{{ tipKind === 'ok' ? 'tip-t-ok' : 'tip-t-warn' }}">{{ tip }}</text>
         </div>
       </div>
 
-      <div class="row assistant" if="{{ thinking }}">
-        <div class="bubble assistant thinking">
-          <text class="btext assistant">{{ thinkingText }}</text>
+      <!-- 空状态引导（未配置 / 已就绪） -->
+      <div class="empty-wrap" if="{{ messages.length === 0 && !thinking }}">
+        <div class="empty-box" if="{{ !hasConfig }}">
+          <image class="empty-img" src="/common/ui/status_link.png" />
+          <text class="empty-title">待连接 AI 接口</text>
+          <text class="empty-sub">点右上角设置填写，或使用 AstroBox 伴侣推送</text>
+          <div class="empty-cta" @click="goSettings">
+            <text class="empty-cta-t">前往设置</text>
+          </div>
+        </div>
+
+        <div class="empty-box" if="{{ hasConfig }}">
+          <image class="empty-logo" src="/common/logo.png" />
+          <text class="empty-title">腕上AI 已就绪</text>
+          <div class="model-pill">
+            <div class="model-dot"></div>
+            <text class="model-pill-t">{{ modelLabel }}</text>
+          </div>
+          <text class="empty-sub">点击下方输入栏开始对话</text>
         </div>
       </div>
 
-      <div class="bottom-space"></div>
+      <!-- 对话流：用户蓝色胶囊 + 助手全宽正文（避免复合类名冲突） -->
+      <div class="msg-slot" for="{{ messages }}">
+        <div class="row-user" if="{{ $item.role === 'user' }}">
+          <div class="bubble-user" style="width: {{ $item.w }}px;">
+            <text class="btext-user">{{ $item.content }}</text>
+          </div>
+        </div>
+
+        <div class="wrap-assistant" if="{{ $item.role === 'assistant' }}">
+          <div class="ai-head">
+            <image class="ai-avatar" src="/common/ui/ai_avatar.png" />
+            <text class="ai-name">{{ modelLabel }}</text>
+          </div>
+          <text class="btext-assistant">{{ $item.content }}</text>
+        </div>
+
+        <div class="wrap-error" if="{{ $item.role === 'error' }}">
+          <div class="bubble-error">
+            <text class="err-tag">请求失败</text>
+            <text class="btext-error">{{ $item.content }}</text>
+          </div>
+        </div>
+      </div>
+
+      <!-- 思考中动画 -->
+      <div class="wrap-assistant" if="{{ thinking }}">
+        <div class="ai-head">
+          <image class="ai-avatar" src="/common/ui/ai_avatar.png" />
+          <text class="ai-name">{{ modelLabel }}</text>
+        </div>
+        <div class="thinking-pill">
+          <div class="thinking-dot"></div>
+          <text class="thinking-t">{{ thinkingText }}</text>
+        </div>
+      </div>
+
+      <div class="{{ lastFailed ? 'bottom-spacer-tall' : 'bottom-spacer' }}"></div>
     </scroll>
 
-    <div class="retry" if="{{ lastFailed }}" @click="retry">
-      <text class="retry-t">上一条发送失败，点此重试</text>
+    <!-- 顶部渐变遮罩与悬浮角标导航 -->
+    <image class="top-mask" src="/common/ui/top_mask.png" />
+    <div class="header-mid">
+      <text class="clock-t">{{ clock }}</text>
+      <text class="title">腕上AI</text>
+    </div>
+    <image class="btn-tl" src="/common/ui/info.png" @click="goAbout" />
+    <image class="btn-tr" src="/common/ui/more.png" @click="goSettings" />
+
+    <!-- 底部渐变遮罩与悬浮输入栏 -->
+    <image class="bottom-mask" src="/common/ui/bottom_mask.png" />
+
+    <div class="retry-pill" if="{{ lastFailed }}" @click="retry">
+      <text class="retry-t">上一条发送失败 · 点此重试</text>
     </div>
 
-    <div class="inputbar">
-      <div class="input-area" @click="goInput">
-        <text class="ph" if="{{ !inputText }}">点此输入…</text>
-        <text class="input-text" if="{{ inputText }}">{{ inputText }}|</text>
+    <div class="input-dock">
+      <div class="{{ inputText ? 'input-pill-active' : 'input-pill' }}" @click="goInput">
+        <text class="input-ph" if="{{ !inputText }}">点此提问…</text>
+        <text class="input-val" if="{{ inputText }}">{{ inputText }}</text>
       </div>
-      <div class="send {{ thinking ? 'send-disabled' : '' }}" @click="onSend">
-        <text class="send-t">发送</text>
+      <div class="{{ (!inputText || thinking) ? 'send-btn-dim' : 'send-btn' }}" @click="onSend">
+        <image class="send-icon" src="/common/ui/send.png" />
       </div>
     </div>
   </div>
@@ -54,6 +108,7 @@ import { loadSettings, loadChat, saveChat } from '../../common/config.js';
 import { chat } from '../../common/llm.js';
 import { initPluginLink, announcePresence, stopPluginLinkHello } from '../../common/plugin_link.js';
 import { beginEdit, consumeEdit } from '../../common/editor.js';
+import { getClockText } from '../../common/theme.js';
 
 function textWidth(content) {
   const lines = String(content || '').split('\n');
@@ -61,11 +116,12 @@ function textWidth(content) {
   for (const line of lines) {
     let w = 0;
     for (const ch of line) {
-      w += ch.charCodeAt(0) > 255 ? 22 : 11;
+      const code = ch.charCodeAt(0);
+      w += code > 255 ? 23 : (code >= 65 && code <= 90) || ch === 'w' || ch === 'm' ? 15 : 12;
     }
     if (w > max) max = w;
   }
-  return Math.max(80, Math.min(286, Math.round(max + 28)));
+  return Math.max(84, Math.min(280, Math.round(max + 40)));
 }
 
 function toMessage(role, content) {
@@ -79,22 +135,32 @@ export default {
     thinking: false,
     scrollTop: 0,
     tip: '',
+    tipKind: 'warn',
     thinkingText: '思考中…',
     lastFailed: '',
     settings: null,
+    hasConfig: false,
+    modelLabel: 'AI 助手',
+    clock: '09:28',
     destroyed: false,
   },
 
   onInit() {
+    this.clock = getClockText();
+    this.clockTimer = setInterval(() => {
+      if (!this.destroyed) this.clock = getClockText();
+    }, 15000);
     initPluginLink((cfg) => {
       this.settings = cfg;
       this.checkConfig();
+      this.tipKind = 'ok';
       this.tip = '已接收电脑推送的配置';
     });
     this.loadAll();
   },
 
   async onShow() {
+    this.clock = getClockText();
     announcePresence();
     this.loadSettingsOnly();
     const edit = await consumeEdit();
@@ -107,6 +173,8 @@ export default {
     this.destroyed = true;
     stopPluginLinkHello();
     if (this.animTimer) clearInterval(this.animTimer);
+    if (this.dotTimer) clearInterval(this.dotTimer);
+    if (this.clockTimer) clearInterval(this.clockTimer);
   },
 
   async loadAll() {
@@ -127,17 +195,33 @@ export default {
 
   checkConfig() {
     const s = this.settings || {};
+    this.hasConfig = !!(s.apiKey && s.baseUrl);
+    this.modelLabel = String(s.model || '').trim() || 'AI 助手';
     if (!s.apiKey) {
-      this.tip = '未配置 API Key：点右上角「设置」填写，或用 AstroBox 插件一键推送。';
+      this.tipKind = 'warn';
+      this.tip = '未配置 API Key，点右上角设置填写或用插件推送';
     } else if (!s.baseUrl) {
-      this.tip = '未配置 Base URL，请到设置里填写。';
-    } else {
+      this.tipKind = 'warn';
+      this.tip = '未配置 Base URL，请前往设置填写';
+    } else if (this.tipKind !== 'ok') {
       this.tip = '';
     }
   },
 
+  onTipTap() {
+    if (this.tipKind === 'ok') {
+      this.tip = '';
+      return;
+    }
+    this.goSettings();
+  },
+
   goSettings() {
     router.push({ uri: '/pages/settings' });
+  },
+
+  goAbout() {
+    router.push({ uri: '/pages/about' });
   },
 
   async goInput() {
@@ -154,6 +238,7 @@ export default {
     const text = String(this.inputText || '').trim();
     if (!text) return;
     if (!this.settings || !this.settings.apiKey) {
+      this.tipKind = 'warn';
       this.tip = '请先在设置里填写 API Key';
       this.goSettings();
       return;
@@ -192,7 +277,7 @@ export default {
       this.thinking = false;
       this.stopDots();
       const msg = err && err.message ? err.message : String(err);
-      this.messages = this.messages.concat([toMessage('error', `请求失败：${msg}`)]);
+      this.messages = this.messages.concat([toMessage('error', msg)]);
       this.lastFailed = text;
       this.persist();
       this.scrollBottom();
@@ -246,7 +331,6 @@ export default {
     const text = this.lastFailed;
     if (!text) return;
     this.lastFailed = '';
-    // 移除最后一条错误气泡
     const list = this.messages.slice();
     while (list.length && list[list.length - 1].role === 'error') list.pop();
     this.messages = list;
@@ -265,209 +349,422 @@ export default {
   width: 100%;
   height: 100%;
   flex-direction: column;
-  background-color: #121116;
-}
-
-.header {
-  height: 56px;
-  flex-shrink: 0;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 12px;
-  background-color: #121116;
-}
-
-.brand {
-  flex-direction: row;
-  align-items: center;
-}
-
-.dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 5px;
-  background-color: #d0bcff;
-  margin-right: 10px;
-}
-
-.title {
-  font-size: 26px;
-  font-weight: bold;
-  color: #e6e1e5;
-}
-
-.hbtn {
-  height: 34px;
-  padding: 0 12px;
-  border-radius: 17px;
-  background-color: #292731;
-  justify-content: center;
-  align-items: center;
-}
-
-.hbtn-t {
-  font-size: 17px;
-  color: #cac4d0;
+  background-color: #000000;
 }
 
 .chat {
   flex: 1;
   width: 100%;
+  height: 100%;
   min-height: 0;
   flex-direction: column;
   align-items: stretch;
 }
 
-.tip {
+.top-spacer {
+  height: 88px;
   flex-shrink: 0;
-  width: 312px;
-  margin: 8px 12px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background-color: #34323d;
 }
 
-.tip-t {
-  font-size: 18px;
-  color: #cac4d0;
-}
-
-.row {
+.bottom-spacer {
+  height: 88px;
   flex-shrink: 0;
-  flex-direction: row;
-  margin: 6px 10px;
 }
 
-.row.user {
-  justify-content: flex-end;
+.bottom-spacer-tall {
+  height: 136px;
+  flex-shrink: 0;
 }
 
-.row.assistant {
-  justify-content: flex-start;
-}
-
-.row.error {
-  justify-content: flex-start;
-}
-
-.bubble {
-  width: 286px;
-  padding: 12px 14px;
-  border-radius: 18px;
-  background-color: #292731;
-}
-
-.bubble.user {
-  background-color: #4f378b;
-  border-bottom-right-radius: 4px;
-}
-
-.bubble.assistant {
-  background-color: #292731;
-  border-bottom-left-radius: 4px;
-}
-
-.bubble.error {
-  background-color: #8c1d18;
-  border-bottom-left-radius: 4px;
-}
-
-.bubble.thinking {
-  width: 124px;
-}
-
-.btext {
-  font-size: 24px;
-  color: #e6e1e5;
-}
-
-.btext.user {
-  color: #eaddff;
-}
-
-.btext.error {
-  color: #f9dedc;
-  font-size: 18px;
-}
-
-.btext.assistant {
-  color: #e6e1e5;
-}
-
-.bottom-space {
-  height: 10px;
-}
-
-.retry {
+.top-mask {
   position: absolute;
-  left: 10px;
-  bottom: 70px;
+  top: 0px;
+  left: 0px;
+  width: 336px;
+  height: 86px;
+}
+
+.bottom-mask {
+  position: absolute;
+  bottom: 0px;
+  left: 0px;
+  width: 336px;
+  height: 76px;
+}
+
+.header-mid {
+  position: absolute;
+  top: 8px;
+  left: 82px;
+  width: 172px;
+  height: 68px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.clock-t {
+  font-size: 22px;
+  font-weight: bold;
+  color: rgba(255, 255, 255, 0.6);
+  lines: 1;
+}
+
+.title {
+  font-size: 30px;
+  font-weight: bold;
+  color: #ffffff;
+  lines: 1;
+}
+
+.btn-tl {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 72px;
+  height: 72px;
+}
+
+.btn-tr {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 72px;
+  height: 72px;
+}
+
+.tip-wrap {
+  flex-shrink: 0;
+  width: 336px;
+  padding: 4px 10px 8px 10px;
+}
+
+.tip-card-ok {
   width: 316px;
-  height: 36px;
-  border-radius: 10px;
-  background-color: #633b48;
+  flex-direction: row;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 22px;
+  background-color: #102a1c;
+  border: 2px solid #25c470;
+}
+
+.tip-card-warn {
+  width: 316px;
+  flex-direction: row;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 22px;
+  background-color: #262626;
+  border: 2px solid #3a3a3c;
+}
+
+.tip-dot-ok {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background-color: #25c470;
+  margin-right: 10px;
+  flex-shrink: 0;
+}
+
+.tip-dot-warn {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background-color: #ff9f0a;
+  margin-right: 10px;
+  flex-shrink: 0;
+}
+
+.tip-t-ok {
+  flex: 1;
+  font-size: 19px;
+  color: #8af0b6;
+}
+
+.tip-t-warn {
+  flex: 1;
+  font-size: 19px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.empty-wrap {
+  flex-shrink: 0;
+  width: 336px;
+  padding: 12px 18px 16px 18px;
+  flex-direction: column;
+  align-items: center;
+}
+
+.empty-box {
+  width: 300px;
+  flex-direction: column;
+  align-items: center;
+}
+
+.empty-img {
+  width: 84px;
+  height: 84px;
+  margin-bottom: 12px;
+}
+
+.empty-logo {
+  width: 82px;
+  height: 82px;
+  margin-bottom: 12px;
+}
+
+.empty-title {
+  font-size: 26px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+}
+
+.empty-sub {
+  font-size: 19px;
+  color: rgba(255, 255, 255, 0.58);
+  text-align: center;
+  margin-top: 8px;
+  line-height: 26px;
+}
+
+.empty-cta {
+  height: 48px;
+  padding: 0 26px;
+  margin-top: 14px;
+  border-radius: 24px;
+  background-color: #0d6eff;
+  justify-content: center;
+  align-items: center;
+}
+
+.empty-cta-t {
+  font-size: 21px;
+  font-weight: bold;
+  color: #ffffff;
+}
+
+.model-pill {
+  flex-direction: row;
+  align-items: center;
+  margin-top: 12px;
+  padding: 6px 14px;
+  border-radius: 18px;
+  background-color: #1c1c1e;
+  border: 2px solid #2e2e32;
+}
+
+.model-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background-color: #0d84ff;
+  margin-right: 8px;
+}
+
+.model-pill-t {
+  font-size: 18px;
+  color: #e5e5ea;
+  lines: 1;
+}
+
+.msg-slot {
+  flex-shrink: 0;
+  width: 336px;
+  flex-direction: column;
+}
+
+.row-user {
+  width: 336px;
+  flex-direction: row;
+  justify-content: flex-end;
+  padding: 6px 10px 8px 10px;
+}
+
+.bubble-user {
+  padding: 12px 18px;
+  border-radius: 26px;
+  background-color: #0d6eff;
+  flex-direction: column;
+}
+
+.btext-user {
+  font-size: 23px;
+  color: #ffffff;
+  line-height: 32px;
+}
+
+.wrap-assistant {
+  flex-shrink: 0;
+  width: 336px;
+  flex-direction: column;
+  padding: 8px 14px 14px 14px;
+}
+
+.ai-head {
+  flex-direction: row;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.ai-avatar {
+  width: 28px;
+  height: 28px;
+  margin-right: 8px;
+  flex-shrink: 0;
+}
+
+.ai-name {
+  flex: 1;
+  font-size: 20px;
+  font-weight: bold;
+  color: rgba(255, 255, 255, 0.56);
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.btext-assistant {
+  font-size: 25px;
+  color: #ffffff;
+  line-height: 35px;
+}
+
+.wrap-error {
+  width: 336px;
+  flex-direction: column;
+  padding: 6px 10px;
+}
+
+.bubble-error {
+  width: 316px;
+  padding: 14px 16px;
+  border-radius: 24px;
+  background-color: #241012;
+  border: 2px solid #752528;
+  flex-direction: column;
+}
+
+.err-tag {
+  font-size: 18px;
+  font-weight: bold;
+  color: #ff6b66;
+  margin-bottom: 4px;
+}
+
+.btext-error {
+  font-size: 19px;
+  color: #ffd6d4;
+  line-height: 27px;
+}
+
+.thinking-pill {
+  flex-direction: row;
+  align-items: center;
+  width: 152px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background-color: #10243e;
+  border: 2px solid #0d6eff;
+}
+
+.thinking-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background-color: #6eb6ff;
+  margin-right: 10px;
+}
+
+.thinking-t {
+  font-size: 20px;
+  font-weight: bold;
+  color: #d6ebff;
+}
+
+.retry-pill {
+  position: absolute;
+  left: 12px;
+  bottom: 78px;
+  width: 312px;
+  height: 42px;
+  border-radius: 21px;
+  background-color: #2b1316;
+  border: 2px solid #fe2626;
   justify-content: center;
   align-items: center;
 }
 
 .retry-t {
-  font-size: 14px;
-  color: #efb8c8;
+  font-size: 18px;
+  font-weight: bold;
+  color: #ff8582;
 }
 
-.inputbar {
-  height: 66px;
-  flex-shrink: 0;
+.input-dock {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  width: 320px;
+  height: 60px;
   flex-direction: row;
   align-items: center;
-  padding: 0 8px;
-  background-color: #121116;
 }
 
-.input-area {
+.input-pill {
   flex: 1;
-  height: 50px;
-  border-radius: 25px;
-  background-color: #1e1d24;
-  padding: 0 14px;
+  height: 58px;
+  border-radius: 29px;
+  background-color: #1f1f22;
+  border: 2px solid #38383c;
+  padding: 0 18px;
   justify-content: center;
 }
 
-.ph {
+.input-pill-active {
+  flex: 1;
+  height: 58px;
+  border-radius: 29px;
+  background-color: #17202e;
+  border: 2px solid #0d6eff;
+  padding: 0 18px;
+  justify-content: center;
+}
+
+.input-ph {
   font-size: 21px;
-  color: #938f99;
+  color: rgba(255, 255, 255, 0.52);
   lines: 1;
 }
 
-.input-text {
+.input-val {
   font-size: 22px;
-  color: #e6e1e5;
+  color: #ffffff;
   lines: 1;
   text-overflow: ellipsis;
 }
 
-.caret {
-  color: #d0bcff;
-}
-
-.send {
-  width: 72px;
-  height: 50px;
+.send-btn {
+  width: 60px;
+  height: 60px;
   margin-left: 8px;
-  border-radius: 25px;
-  background-color: #d0bcff;
   justify-content: center;
   align-items: center;
 }
 
-.send-disabled {
-  opacity: 0.5;
+.send-btn-dim {
+  width: 60px;
+  height: 60px;
+  margin-left: 8px;
+  justify-content: center;
+  align-items: center;
+  opacity: 0.38;
 }
 
-.send-t {
-  font-size: 19px;
-  font-weight: bold;
-  color: #381e72;
+.send-icon {
+  width: 60px;
+  height: 60px;
 }
 </style>

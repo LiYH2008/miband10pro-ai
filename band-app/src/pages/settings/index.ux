@@ -2,94 +2,112 @@
 
 <template>
   <div class="page">
-    <div class="header">
-      <div class="hbtn" @click="goBack"><text class="hbtn-t">返回</text></div>
-      <text class="title">设置</text>
-      <div class="hbtn hbtn-ghost"><text class="hbtn-t"> </text></div>
-    </div>
-
     <scroll class="body" scroll-y="true">
-      <div class="section-label"><text class="section-t">接口</text></div>
+      <div class="top-spacer"></div>
+
+      <div class="section-label"><text class="section-t">接口配置</text></div>
 
       <div class="card">
-        <div class="row">
-          <text class="row-t">端点类型</text>
-          <div class="chips">
-            <div class="chip {{ settings.endpoint === 'openai' ? 'chip-on' : '' }}" @click="setEndpoint('openai')">
-              <text class="chip-t">OpenAI</text>
-            </div>
-            <div class="chip {{ settings.endpoint === 'responses' ? 'chip-on' : '' }}" @click="setEndpoint('responses')">
-              <text class="chip-t">Responses</text>
-            </div>
+        <text class="row-t">端点类型</text>
+        <div class="seg-row">
+          <div class="{{ settings.endpoint === 'openai' ? 'seg-active' : 'seg-idle' }}" @click="setEndpoint('openai')">
+            <text class="{{ settings.endpoint === 'openai' ? 'seg-t-active' : 'seg-t-idle' }}">OpenAI</text>
+          </div>
+          <div class="{{ settings.endpoint === 'responses' ? 'seg-active-r' : 'seg-idle-r' }}" @click="setEndpoint('responses')">
+            <text class="{{ settings.endpoint === 'responses' ? 'seg-t-active' : 'seg-t-idle' }}">Responses</text>
           </div>
         </div>
         <text class="row-desc">OpenAI 走 /chat/completions，Responses 走 /responses。</text>
       </div>
 
-      <div class="card">
-        <div class="row" @click="editField('baseUrl')">
+      <div class="card" @click="editField('baseUrl')">
+        <div class="row-head">
           <text class="row-t">Base URL</text>
-          <text class="row-v">{{ settings.baseUrl || '未填写' }}</text>
+          <text class="{{ settings.baseUrl ? 'tag-blue' : 'tag-warn' }}">{{ settings.baseUrl ? '修改 ›' : '未填 ›' }}</text>
         </div>
-        <text class="row-desc">只填站点地址，例如 https://api.openai.com；程序会自动补 /v1，已带 /v1 不会重复。</text>
+        <text class="row-val">{{ settings.baseUrl || '未填写（如 https://api.openai.com）' }}</text>
+        <text class="row-desc">只填站点地址；自动补 /v1，已含版本段不重复。</text>
       </div>
 
-      <div class="card">
-        <div class="row" @click="editField('apiKey')">
+      <div class="card" @click="editField('apiKey')">
+        <div class="row-head">
           <text class="row-t">API Key</text>
-          <text class="row-v">{{ keyMask }}</text>
+          <text class="{{ settings.apiKey ? 'tag-ok' : 'tag-warn' }}">{{ settings.apiKey ? '已配置 ›' : '未填 ›' }}</text>
         </div>
-        <text class="row-desc">密钥只保存在手环本地。推荐用 AstroBox 插件推送，避免在小键盘上输长串。</text>
+        <text class="row-val">{{ keyMask }}</text>
+        <text class="row-desc">密钥仅存手环本地；推荐用 AstroBox 插件推送。</text>
       </div>
 
-      <div class="card">
-        <div class="row" @click="editField('model')">
+      <div class="card" @click="editField('model')">
+        <div class="row-head">
           <text class="row-t">模型名称</text>
-          <text class="row-v">{{ settings.model || '未填写' }}</text>
+          <text class="tag-blue">修改 ›</text>
         </div>
+        <text class="row-val">{{ settings.model || '未填写' }}</text>
       </div>
 
-      <div class="card">
-        <div class="row" @click="editField('systemPrompt')">
+      <div class="card" @click="editField('systemPrompt')">
+        <div class="row-head">
           <text class="row-t">系统提示词</text>
-          <text class="row-v">{{ promptPreview }}</text>
+          <text class="tag-blue">编辑 ›</text>
         </div>
+        <text class="row-val-multi">{{ promptPreview }}</text>
       </div>
 
-      <div class="section-label"><text class="section-t">操作</text></div>
+      <div class="section-label"><text class="section-t">操作与数据</text></div>
 
-      <div class="card">
-        <div class="row" @click="runTest">
+      <div class="card" @click="runTest">
+        <div class="row-head">
           <text class="row-t">测试连接</text>
-          <text class="row-v">{{ testLabel }}</text>
+          <div class="action-pill">
+            <text class="action-pill-t">{{ testLabel }}</text>
+          </div>
         </div>
-        <text class="row-desc" if="{{ testResult }}">{{ testResult }}</text>
+        <div class="{{ testOk ? 'test-box-ok' : 'test-box-err' }}" if="{{ testResult }}">
+          <text class="{{ testOk ? 'test-t-ok' : 'test-t-err' }}">{{ testResult }}</text>
+        </div>
       </div>
 
-      <div class="card">
-        <div class="row" @click="clearConversation">
+      <div class="{{ confirmClear ? 'card-danger' : 'card' }}" @click="clearConversation">
+        <div class="row-head">
           <text class="row-t">清空对话记录</text>
-          <text class="row-v">{{ clearLabel }}</text>
+          <text class="{{ confirmClear ? 'tag-danger' : 'tag-muted' }}">{{ clearLabel }}</text>
         </div>
+        <text class="row-desc" if="{{ confirmClear }}">再次点击将清空全部本地聊天历史。</text>
       </div>
 
-      <div class="section-label"><text class="section-t">其它</text></div>
-
-      <div class="card">
-        <div class="row" @click="goAbout">
-          <text class="row-t">关于</text>
-          <text class="row-v">版本 / 免责声明</text>
-        </div>
-      </div>
+      <div class="section-label"><text class="section-t">诊断与关于</text></div>
 
       <div class="card">
         <text class="row-t">网桥诊断</text>
-        <text class="diag">{{ diag }}</text>
-        <text class="row-desc">若请求失败，请确认 AstroBox 已连接手环，且网桥插件已监听 com.liyh.aichat。</text>
+        <div class="diag-box">
+          <text class="diag-t">{{ diag }}</text>
+        </div>
+        <text class="row-desc">需保持 AstroBox 连接并由网桥监听 com.liyh.aichat。</text>
       </div>
 
-      <div class="gap"></div>
+      <div class="card" @click="goAbout">
+        <div class="row-head">
+          <text class="row-t">关于腕上AI</text>
+          <text class="tag-blue">查看 ›</text>
+        </div>
+        <text class="row-desc">版本信息 · 开源致谢 · 免责声明</text>
+      </div>
+
+      <div class="bottom-spacer"></div>
     </scroll>
+
+    <!-- 顶部渐变遮罩与悬浮角标导航 -->
+    <image class="top-mask" src="/common/ui/top_mask.png" />
+    <div class="header-mid">
+      <text class="clock-t">{{ clock }}</text>
+      <text class="title">设置</text>
+    </div>
+    <image class="btn-tl" src="/common/ui/back.png" @click="goBack" />
+    <image class="btn-tr" src="/common/ui/info.png" @click="goAbout" />
+
+    <!-- 底部渐变遮罩 -->
+    <image class="bottom-mask" src="/common/ui/bottom_mask.png" />
   </div>
 </template>
 
@@ -99,24 +117,29 @@ import { loadSettings, saveSettings, clearChat } from '../../common/config.js';
 import { testConnection } from '../../common/llm.js';
 import { getLastExchange } from '../../common/net.js';
 import { beginEdit, consumeEdit } from '../../common/editor.js';
+import { getClockText } from '../../common/theme.js';
 
 export default {
   data: {
     settings: {},
     keyMask: '',
     promptPreview: '',
-    testLabel: '点此发起一次最小请求',
+    testLabel: '发起测试',
     testResult: '',
-    clearLabel: '清除',
+    testOk: true,
+    clearLabel: '清除 ›',
     confirmClear: false,
     diag: '',
+    clock: '09:28',
   },
 
   onInit() {
+    this.clock = getClockText();
     this.reload();
   },
 
   async onShow() {
+    this.clock = getClockText();
     await this.reload();
     this.diag = getLastExchange();
     const edit = await consumeEdit();
@@ -132,9 +155,8 @@ export default {
     const s = await loadSettings();
     this.settings = s;
     this.keyMask = this.maskKey(s.apiKey);
-    this.promptPreview = String(s.systemPrompt || '').trim()
-      ? String(s.systemPrompt).slice(0, 18) + (String(s.systemPrompt).length > 18 ? '…' : '')
-      : '未设置';
+    const sp = String(s.systemPrompt || '').trim();
+    this.promptPreview = sp ? (sp.length > 36 ? `${sp.slice(0, 36)}…` : sp) : '未设置';
   },
 
   maskKey(key) {
@@ -173,10 +195,13 @@ export default {
     if (this.testLabel === '测试中…') return;
     this.testLabel = '测试中…';
     this.testResult = '';
+    this.testOk = true;
     try {
       const reply = await testConnection(this.settings);
-      this.testResult = `连接正常，模型回复：${reply}`;
+      this.testOk = true;
+      this.testResult = `连接正常，回复：${reply}`;
     } catch (e) {
+      this.testOk = false;
       this.testResult = `失败：${e && e.message ? e.message : e}`;
     }
     this.testLabel = '再测一次';
@@ -201,204 +226,295 @@ export default {
   width: 100%;
   height: 100%;
   flex-direction: column;
-  background-color: #121116;
-}
-
-.header {
-  height: 56px;
-  flex-shrink: 0;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 10px;
-}
-
-.title {
-  font-size: 26px;
-  font-weight: bold;
-  color: #e6e1e5;
-}
-
-.hbtn {
-  height: 40px;
-  padding: 0 14px;
-  border-radius: 20px;
-  background-color: #292731;
-  justify-content: center;
-  align-items: center;
-}
-
-.hbtn-ghost {
-  background-color: #121116;
-  width: 54px;
-}
-
-.hbtn-t {
-  font-size: 17px;
-  color: #cac4d0;
+  background-color: #000000;
 }
 
 .body {
   flex: 1;
   width: 100%;
+  height: 100%;
   min-height: 0;
   flex-direction: column;
-  align-items: stretch;
-  padding-bottom: 8px;
+  align-items: center;
+}
+
+.top-spacer {
+  height: 86px;
+  flex-shrink: 0;
+}
+
+.bottom-spacer {
+  height: 44px;
+  flex-shrink: 0;
+}
+
+.top-mask {
+  position: absolute;
+  top: 0px;
+  left: 0px;
+  width: 336px;
+  height: 86px;
+}
+
+.bottom-mask {
+  position: absolute;
+  bottom: 0px;
+  left: 0px;
+  width: 336px;
+  height: 56px;
+}
+
+.header-mid {
+  position: absolute;
+  top: 8px;
+  left: 82px;
+  width: 172px;
+  height: 68px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.clock-t {
+  font-size: 22px;
+  font-weight: bold;
+  color: rgba(255, 255, 255, 0.6);
+  lines: 1;
+}
+
+.title {
+  font-size: 30px;
+  font-weight: bold;
+  color: #ffffff;
+  lines: 1;
+}
+
+.btn-tl {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 72px;
+  height: 72px;
+}
+
+.btn-tr {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 72px;
+  height: 72px;
 }
 
 .section-label {
   flex-shrink: 0;
-  padding: 10px 16px 4px 16px;
+  width: 324px;
+  padding: 12px 14px 6px 14px;
 }
 
 .section-t {
-  font-size: 16px;
-  color: #938f99;
+  font-size: 20px;
+  font-weight: bold;
+  color: rgba(255, 255, 255, 0.55);
 }
 
 .card {
   flex-shrink: 0;
-  width: 316px;
+  width: 324px;
   flex-direction: column;
   align-items: stretch;
-  margin: 6px 10px;
-  padding: 14px 16px;
-  border-radius: 14px;
-  background-color: #1e1d24;
+  margin-bottom: 10px;
+  padding: 16px 18px;
+  border-radius: 32px;
+  background-color: #262626;
+  border: 2px solid #323234;
 }
 
-.row {
+.card-danger {
+  flex-shrink: 0;
+  width: 324px;
+  flex-direction: column;
+  align-items: stretch;
+  margin-bottom: 10px;
+  padding: 16px 18px;
+  border-radius: 32px;
+  background-color: #2a1215;
+  border: 2px solid #fe2626;
+}
+
+.row-head {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  min-height: 50px;
-}
-
-.chips {
-  flex-direction: row;
-}
-
-.chip {
-  height: 38px;
-  padding: 0 12px;
-  margin-left: 6px;
-  border-radius: 19px;
-  background-color: #292731;
-  justify-content: center;
-  align-items: center;
-}
-
-.chip-on {
-  background-color: #4f378b;
-}
-
-.chip-t {
-  font-size: 15px;
-  color: #e8def8;
 }
 
 .row-t {
-  font-size: 20px;
-  color: #e6e1e5;
+  font-size: 25px;
+  font-weight: bold;
+  color: #ffffff;
 }
 
-.row-v {
-  flex: 1;
-  margin-left: 12px;
-  font-size: 18px;
+.tag-blue {
+  font-size: 19px;
+  font-weight: bold;
+  color: #0d84ff;
+}
+
+.tag-ok {
+  font-size: 19px;
+  font-weight: bold;
+  color: #25c470;
+}
+
+.tag-warn {
+  font-size: 19px;
+  font-weight: bold;
+  color: #ff9f0a;
+}
+
+.tag-muted {
+  font-size: 19px;
+  color: rgba(255, 255, 255, 0.56);
+}
+
+.tag-danger {
+  font-size: 19px;
+  font-weight: bold;
+  color: #ff7b78;
+}
+
+.row-val {
+  margin-top: 8px;
+  font-size: 21px;
+  color: #e5e5ea;
   lines: 1;
   text-overflow: ellipsis;
-  color: #cac4d0;
-  text-align: right;
+}
+
+.row-val-multi {
+  margin-top: 8px;
+  font-size: 20px;
+  color: rgba(255, 255, 255, 0.78);
+  line-height: 27px;
+  lines: 2;
+  text-overflow: ellipsis;
 }
 
 .row-desc {
-  font-size: 15px;
-  color: #938f99;
   margin-top: 6px;
+  font-size: 17px;
+  color: rgba(255, 255, 255, 0.5);
+  line-height: 24px;
 }
 
-.diag {
-  font-size: 15px;
-  color: #cac4d0;
-  margin-top: 6px;
-}
-
-.gap {
-  height: 12px;
-}
-
-.editor {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 100%;
-  flex-direction: column;
-  background-color: #121116;
-  padding-top: 10px;
-}
-
-.ed-head {
-  height: 44px;
+.seg-row {
   flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 10px;
+  margin-top: 12px;
 }
 
-.ed-title {
-  font-size: 18px;
-  font-weight: bold;
-  color: #e6e1e5;
-}
-
-.ed-actions {
-  flex-direction: row;
-}
-
-.ed-btn {
-  height: 40px;
-  padding: 0 14px;
-  border-radius: 20px;
-  background-color: #292731;
-  margin-left: 6px;
+.seg-active {
+  flex: 1;
+  height: 46px;
+  border-radius: 23px;
+  background-color: #0d6eff;
   justify-content: center;
   align-items: center;
 }
 
-.ed-save {
-  background-color: #d0bcff;
+.seg-idle {
+  flex: 1;
+  height: 46px;
+  border-radius: 23px;
+  background-color: #161618;
+  border: 2px solid #323234;
+  justify-content: center;
+  align-items: center;
 }
 
-.ed-btn-t {
-  font-size: 14px;
-  color: #cac4d0;
+.seg-active-r {
+  flex: 1;
+  height: 46px;
+  margin-left: 8px;
+  border-radius: 23px;
+  background-color: #0d6eff;
+  justify-content: center;
+  align-items: center;
 }
 
-.ed-save-t {
-  font-size: 14px;
+.seg-idle-r {
+  flex: 1;
+  height: 46px;
+  margin-left: 8px;
+  border-radius: 23px;
+  background-color: #161618;
+  border: 2px solid #323234;
+  justify-content: center;
+  align-items: center;
+}
+
+.seg-t-active {
+  font-size: 20px;
   font-weight: bold;
-  color: #381e72;
+  color: #ffffff;
 }
 
-.ed-box {
-  height: 120px;
-  margin: 6px 10px;
+.seg-t-idle {
+  font-size: 20px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.action-pill {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  background-color: #0d6eff;
+  justify-content: center;
+  align-items: center;
+}
+
+.action-pill-t {
+  font-size: 18px;
+  font-weight: bold;
+  color: #ffffff;
+}
+
+.test-box-ok {
+  margin-top: 10px;
   padding: 10px 12px;
-  border-radius: 12px;
-  background-color: #1e1d24;
+  border-radius: 16px;
+  background-color: #102a1c;
+  border: 2px solid #25c470;
 }
 
-.ed-text {
-  font-size: 16px;
-  color: #e6e1e5;
+.test-box-err {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background-color: #241012;
+  border: 2px solid #752528;
 }
 
-.ed-hint {
-  font-size: 12px;
-  color: #938f99;
-  margin: 0 12px 6px 12px;
+.test-t-ok {
+  font-size: 18px;
+  color: #8af0b6;
+  line-height: 25px;
+}
+
+.test-t-err {
+  font-size: 18px;
+  color: #ffd6d4;
+  line-height: 25px;
+}
+
+.diag-box {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background-color: #161618;
+}
+
+.diag-t {
+  font-size: 17px;
+  color: #a1a1aa;
+  line-height: 24px;
 }
 </style>

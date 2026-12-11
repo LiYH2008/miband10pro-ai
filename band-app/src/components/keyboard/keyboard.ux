@@ -1,63 +1,65 @@
 <template>
   <div class="kb">
-    <div class="bar">
-      <text class="composing">{{ composing }}</text>
-      <scroll class="cands" id="candscroll" scroll-x="{{ true }}" if="{{ cands.length > 0 }}">
-        <div class="candrow" style="width: {{ candW }}px">
-          <div class="cand" for="{{ cands }}" @click="pick($idx)">
-            <text class="cand-t">{{ cands[$idx].text }}</text>
+    <div class="bar-wrap">
+      <div class="bar">
+        <text class="{{ buffer ? 'comp-active' : 'comp-idle' }}">{{ composing }}</text>
+        <scroll class="cands" id="candscroll" scroll-x="{{ true }}" if="{{ cands.length > 0 }}">
+          <div class="candrow" style="width: {{ candW }}px">
+            <div class="{{ $idx === 0 ? 'cand-first' : 'cand' }}" for="{{ cands }}" @click="pick($idx)">
+              <text class="{{ $idx === 0 ? 'cand-t-first' : 'cand-t' }}">{{ cands[$idx].text }}</text>
+            </div>
           </div>
-        </div>
-      </scroll>
+        </scroll>
+      </div>
     </div>
 
     <!-- 三页键盘：字母左半 / 字母右半 / 数字符号，左右滑动切换 -->
     <swiper class="kswipe" index="{{ page }}" loop="false" indicator="false" @change="onSwipe">
       <div class="kpage">
         <div class="row">
-          <div class="key" @click="tap('q')"><text class="kl">q</text></div>
-          <div class="key" @click="tap('w')"><text class="kl">w</text></div>
-          <div class="key" @click="tap('e')"><text class="kl">e</text></div>
-          <div class="key" @click="tap('r')"><text class="kl">r</text></div>
-          <div class="key" @click="tap('t')"><text class="kl">t</text></div>
+          <div class="key" @click="tap('q')"><text class="kl">{{ shift ? 'Q' : 'q' }}</text></div>
+          <div class="key" @click="tap('w')"><text class="kl">{{ shift ? 'W' : 'w' }}</text></div>
+          <div class="key" @click="tap('e')"><text class="kl">{{ shift ? 'E' : 'e' }}</text></div>
+          <div class="key" @click="tap('r')"><text class="kl">{{ shift ? 'R' : 'r' }}</text></div>
+          <div class="key" @click="tap('t')"><text class="kl">{{ shift ? 'T' : 't' }}</text></div>
         </div>
         <div class="row">
-          <div class="key" @click="tap('a')"><text class="kl">a</text></div>
-          <div class="key" @click="tap('s')"><text class="kl">s</text></div>
-          <div class="key" @click="tap('d')"><text class="kl">d</text></div>
-          <div class="key" @click="tap('f')"><text class="kl">f</text></div>
-          <div class="key" @click="tap('g')"><text class="kl">g</text></div>
+          <div class="key" @click="tap('a')"><text class="kl">{{ shift ? 'A' : 'a' }}</text></div>
+          <div class="key" @click="tap('s')"><text class="kl">{{ shift ? 'S' : 's' }}</text></div>
+          <div class="key" @click="tap('d')"><text class="kl">{{ shift ? 'D' : 'd' }}</text></div>
+          <div class="key" @click="tap('f')"><text class="kl">{{ shift ? 'F' : 'f' }}</text></div>
+          <div class="key" @click="tap('g')"><text class="kl">{{ shift ? 'G' : 'g' }}</text></div>
         </div>
         <div class="row">
-          <div class="key key-fn {{ shift ? 'key-on' : '' }}" @click="toggleShift"><text class="kl">{{ shift ? 'A' : '大写' }}</text></div>
-          <div class="key" @click="tap('z')"><text class="kl">z</text></div>
-          <div class="key" @click="tap('x')"><text class="kl">x</text></div>
-          <div class="key" @click="tap('c')"><text class="kl">c</text></div>
-          <div class="key" @click="tap('v')"><text class="kl">v</text></div>
+          <div class="{{ shift ? 'key-on' : 'key-fn' }}" @click="toggleShift"><text class="kl-fn">{{ shift ? 'A' : '大写' }}</text></div>
+          <div class="key" @click="tap('z')"><text class="kl">{{ shift ? 'Z' : 'z' }}</text></div>
+          <div class="key" @click="tap('x')"><text class="kl">{{ shift ? 'X' : 'x' }}</text></div>
+          <div class="key" @click="tap('c')"><text class="kl">{{ shift ? 'C' : 'c' }}</text></div>
+          <div class="key" @click="tap('v')"><text class="kl">{{ shift ? 'V' : 'v' }}</text></div>
         </div>
       </div>
 
       <div class="kpage">
         <div class="row">
-          <div class="key" @click="tap('y')"><text class="kl">y</text></div>
-          <div class="key" @click="tap('u')"><text class="kl">u</text></div>
-          <div class="key" @click="tap('i')"><text class="kl">i</text></div>
-          <div class="key" @click="tap('o')"><text class="kl">o</text></div>
-          <div class="key" @click="tap('p')"><text class="kl">p</text></div>
+          <div class="key" @click="tap('y')"><text class="kl">{{ shift ? 'Y' : 'y' }}</text></div>
+          <div class="key" @click="tap('u')"><text class="kl">{{ shift ? 'U' : 'u' }}</text></div>
+          <div class="key" @click="tap('i')"><text class="kl">{{ shift ? 'I' : 'i' }}</text></div>
+          <div class="key" @click="tap('o')"><text class="kl">{{ shift ? 'O' : 'o' }}</text></div>
+          <div class="key" @click="tap('p')"><text class="kl">{{ shift ? 'P' : 'p' }}</text></div>
         </div>
         <div class="row">
-          <div class="key" @click="tap('h')"><text class="kl">h</text></div>
-          <div class="key" @click="tap('j')"><text class="kl">j</text></div>
-          <div class="key" @click="tap('k')"><text class="kl">k</text></div>
-          <div class="key" @click="tap('l')"><text class="kl">l</text></div>
-          <div class="key key-fn {{ shift ? 'key-on' : '' }}" @click="toggleShift"><text class="kl">{{ shift ? 'A' : '大写' }}</text></div>
+          <div class="key" @click="tap('h')"><text class="kl">{{ shift ? 'H' : 'h' }}</text></div>
+          <div class="key" @click="tap('j')"><text class="kl">{{ shift ? 'J' : 'j' }}</text></div>
+          <div class="key" @click="tap('k')"><text class="kl">{{ shift ? 'K' : 'k' }}</text></div>
+          <div class="key" @click="tap('l')"><text class="kl">{{ shift ? 'L' : 'l' }}</text></div>
+          <div class="{{ shift ? 'key-on' : 'key-fn' }}" @click="toggleShift"><text class="kl-fn">{{ shift ? 'A' : '大写' }}</text></div>
         </div>
         <div class="row">
-          <div class="key" @click="tap('b')"><text class="kl">b</text></div>
-          <div class="key" @click="tap('n')"><text class="kl">n</text></div>
-          <div class="key" @click="tap('m')"><text class="kl">m</text></div>
-          <div class="key key-fn" @click="tap('，')"><text class="kl">，</text></div>
-          <div class="key key-fn" @click="tap('。')"><text class="kl">。</text></div>
+          <div class="key" @click="tap('b')"><text class="kl">{{ shift ? 'B' : 'b' }}</text></div>
+          <div class="key" @click="tap('n')"><text class="kl">{{ shift ? 'N' : 'n' }}</text></div>
+          <div class="key" @click="tap('m')"><text class="kl">{{ shift ? 'M' : 'm' }}</text></div>
+          <div class="key-fn" @click="tap(',')"><text class="kl-fn">{{ mode === 'cn' ? '，' : ',' }}</text></div>
+          <div class="key-fn" @click="tap('.')"><text class="kl-fn">{{ mode === 'cn' ? '。' : '.' }}</text></div>
         </div>
       </div>
 
@@ -77,21 +79,27 @@
           <div class="key" @click="tap('0')"><text class="kl">0</text></div>
         </div>
         <div class="row">
-          <div class="key key-fn" @click="tap('-')"><text class="kl">-</text></div>
-          <div class="key key-fn" @click="tap('_')"><text class="kl">_</text></div>
-          <div class="key key-fn" @click="tap('/')"><text class="kl">/</text></div>
-          <div class="key key-fn" @click="tap(':')"><text class="kl">:</text></div>
-          <div class="key key-fn" @click="tap('@')"><text class="kl">@</text></div>
+          <div class="key-fn" @click="tap('-')"><text class="kl-fn">-</text></div>
+          <div class="key-fn" @click="tap('_')"><text class="kl-fn">_</text></div>
+          <div class="key-fn" @click="tap('/')"><text class="kl-fn">/</text></div>
+          <div class="key-fn" @click="tap(':')"><text class="kl-fn">:</text></div>
+          <div class="key-fn" @click="tap('@')"><text class="kl-fn">@</text></div>
         </div>
       </div>
     </swiper>
 
-    <div class="row row-bottom">
-      <div class="key key-fn" @click="togglePage"><text class="kl">{{ page === 2 ? 'ABC' : '123' }}</text></div>
-      <div class="key key-fn" @click="toggleMode"><text class="kl">{{ mode === 'cn' ? '中' : '英' }}</text></div>
-      <div class="key key-space" @click="space"><text class="kl">空格</text></div>
-      <div class="key key-fn" @click="del"><text class="kl">退格</text></div>
-      <div class="key key-fn" @click="close"><text class="kl">完成</text></div>
+    <div class="row-bottom">
+      <div class="key-fn" @click="togglePage"><text class="kl-fn">{{ page === 2 ? 'ABC' : '123' }}</text></div>
+      <div class="key-lang" @click="toggleMode"><text class="kl-lang">{{ mode === 'cn' ? '中' : '英' }}</text></div>
+      <div class="key-space" @click="space"><text class="kl-fn">空格</text></div>
+      <div class="key-fn" @click="del"><text class="kl-fn">退格</text></div>
+      <div class="key-done" @click="close"><text class="kl-done">完成</text></div>
+    </div>
+
+    <div class="dots">
+      <div class="{{ page === 0 ? 'ind-on' : 'ind-off' }}"></div>
+      <div class="{{ page === 1 ? 'ind-on' : 'ind-off' }}"></div>
+      <div class="{{ page === 2 ? 'ind-on' : 'ind-off' }}"></div>
     </div>
   </div>
 </template>
@@ -112,7 +120,7 @@ export default {
     buffer: '',
     cands: [],
     candW: 0,
-    composing: '拼音 / English',
+    composing: '中文 · 左半',
   },
   onInit() {
     if (this.startMode === 'en') this.mode = 'en';
@@ -129,8 +137,8 @@ export default {
     this.cands = list;
     this.candW = this.measureCandidates(list);
     this.composing = this.mode === 'cn'
-      ? (this.buffer ? `拼音 ${this.buffer}` : hint)
-      : `EN·${hint}`;
+      ? (this.buffer ? this.buffer : `中文 · ${hint}（左右滑切区）`)
+      : `EN · ${hint}（左右滑切区）`;
     if (list.length > 0) {
       const self = this;
       setTimeout(() => self.resetCandScroll(), 30);
@@ -141,9 +149,9 @@ export default {
     let w = 0;
     for (let i = 0; i < list.length; i++) {
       const n = String(list[i].text || '').length;
-      w += Math.max(38, n * 16 + 10) + 3;
+      w += Math.max(42, n * 18 + 16) + 4;
     }
-    return w + 2;
+    return w + 4;
   },
   resetCandScroll() {
     const el = typeof this.$element === 'function' ? this.$element('candscroll') : null;
@@ -235,104 +243,241 @@ export default {
 
 <style>
 .kb {
-  width: 100%;
-  height: 302px;
+  width: 336px;
+  height: 300px;
   flex-shrink: 0;
   flex-direction: column;
-  background-color: #1a191f;
-  padding: 4px 2px 6px 2px;
+  background-color: #000000;
+  padding: 2px 2px 2px 2px;
+}
+
+.bar-wrap {
+  height: 44px;
+  width: 332px;
+  padding: 0 4px;
+  flex-shrink: 0;
+  justify-content: center;
 }
 
 .bar {
-  height: 34px;
+  width: 324px;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 21px;
+  background-color: #1f1f22;
+  border: 2px solid #323236;
   flex-direction: row;
   align-items: center;
 }
 
-.composing {
-  width: 84px;
-  font-size: 17px;
-  color: #938f99;
+.comp-active {
+  font-size: 18px;
+  font-weight: bold;
+  color: #0d84ff;
+  margin-right: 8px;
+  flex-shrink: 0;
   lines: 1;
+}
+
+.comp-idle {
+  flex: 1;
+  font-size: 17px;
+  color: rgba(255, 255, 255, 0.5);
+  lines: 1;
+  text-overflow: ellipsis;
 }
 
 .cands {
   flex: 1;
   min-width: 0;
-  height: 34px;
+  height: 36px;
 }
 
 .candrow {
-  height: 34px;
+  height: 36px;
   flex-direction: row;
   align-items: center;
 }
 
-.cand {
-  height: 30px;
-  min-width: 38px;
-  padding: 0 5px;
-  margin-right: 3px;
-  border-radius: 15px;
-  background-color: #4a4458;
+.cand-first {
+  height: 32px;
+  min-width: 42px;
+  padding: 0 8px;
+  margin-right: 4px;
+  border-radius: 16px;
+  background-color: #0d6eff;
   justify-content: center;
   align-items: center;
   flex-shrink: 0;
 }
 
+.cand {
+  height: 32px;
+  min-width: 42px;
+  padding: 0 8px;
+  margin-right: 4px;
+  border-radius: 16px;
+  background-color: #323236;
+  justify-content: center;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.cand-t-first {
+  font-size: 17px;
+  font-weight: bold;
+  color: #ffffff;
+  lines: 1;
+}
+
 .cand-t {
-  font-size: 16px;
-  color: #e8def8;
+  font-size: 17px;
+  color: #ffffff;
   lines: 1;
 }
 
 .kswipe {
-  width: 100%;
-  height: 192px;
+  width: 332px;
+  height: 184px;
+  flex-shrink: 0;
 }
 
 .kpage {
-  width: 100%;
-  height: 192px;
+  width: 332px;
+  height: 184px;
   flex-direction: column;
 }
 
 .row {
   flex-direction: row;
-  height: 60px;
-  margin-top: 4px;
+  height: 56px;
+  margin-top: 5px;
 }
 
 .key {
   flex: 1;
-  height: 60px;
-  margin-left: 2px;
-  border-radius: 9px;
-  background-color: #292731;
+  height: 56px;
+  margin: 0 2px;
+  border-radius: 28px;
+  background-color: #262626;
+  border: 2px solid #353538;
   justify-content: center;
   align-items: center;
 }
 
 .key-fn {
-  flex: 1.2;
-  background-color: #34323d;
+  flex: 1.1;
+  height: 56px;
+  margin: 0 2px;
+  border-radius: 28px;
+  background-color: #1b1b1e;
+  border: 2px solid #2d2d32;
+  justify-content: center;
+  align-items: center;
 }
 
 .key-on {
-  background-color: #4f378b;
+  flex: 1.1;
+  height: 56px;
+  margin: 0 2px;
+  border-radius: 28px;
+  background-color: #0d6eff;
+  border: 2px solid #2b84ff;
+  justify-content: center;
+  align-items: center;
 }
 
-.kl {
-  font-size: 22px;
-  color: #e6e1e5;
-  lines: 1;
+.key-lang {
+  flex: 1;
+  height: 54px;
+  margin: 0 2px;
+  border-radius: 27px;
+  background-color: #1b1b1e;
+  border: 2px solid #2d2d32;
+  justify-content: center;
+  align-items: center;
 }
 
 .key-space {
-  flex: 2.4;
+  flex: 2;
+  height: 54px;
+  margin: 0 2px;
+  border-radius: 27px;
+  background-color: #262626;
+  border: 2px solid #353538;
+  justify-content: center;
+  align-items: center;
+}
+
+.key-done {
+  flex: 1.25;
+  height: 54px;
+  margin: 0 2px;
+  border-radius: 27px;
+  background-color: #0d6eff;
+  border: 2px solid #2b84ff;
+  justify-content: center;
+  align-items: center;
+}
+
+.kl {
+  font-size: 24px;
+  font-weight: bold;
+  color: #ffffff;
+  lines: 1;
+}
+
+.kl-fn {
+  font-size: 19px;
+  font-weight: bold;
+  color: rgba(255, 255, 255, 0.9);
+  lines: 1;
+}
+
+.kl-lang {
+  font-size: 20px;
+  font-weight: bold;
+  color: #0d84ff;
+  lines: 1;
+}
+
+.kl-done {
+  font-size: 19px;
+  font-weight: bold;
+  color: #ffffff;
+  lines: 1;
 }
 
 .row-bottom {
-  margin-top: 6px;
+  flex-direction: row;
+  height: 54px;
+  margin-top: 5px;
+  flex-shrink: 0;
+}
+
+.dots {
+  height: 11px;
+  width: 332px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+}
+
+.ind-on {
+  width: 36px;
+  height: 5px;
+  margin: 0 3px;
+  border-radius: 3px;
+  background-color: #ffffff;
+}
+
+.ind-off {
+  width: 14px;
+  height: 5px;
+  margin: 0 3px;
+  border-radius: 3px;
+  background-color: #48484a;
 }
 </style>

@@ -1,35 +1,46 @@
 <template>
   <div class="page">
-    <div class="header">
-      <div class="hbtn" @click="goBack"><text class="hbtn-t">返回</text></div>
-      <text class="title">关于</text>
-      <div class="hbtn hbtn-ghost"><text class="hbtn-t"> </text></div>
-    </div>
-
     <scroll class="body" scroll-y="true">
-      <div class="hero">
-        <div class="logo"><text class="logo-t">AI</text></div>
-        <text class="app-name">腕上AI</text>
-        <text class="app-sub">小米手环 AI 对话助手</text>
+      <div class="top-spacer"></div>
+
+      <!-- 主信息卡：对齐小米手环9Pro 关于.png 规范 -->
+      <div class="hero-card">
+        <div class="hero-left">
+          <text class="app-name">腕上AI</text>
+          <text class="app-ver">v{{ version }} ({{ versionCode }})</text>
+          <text class="app-sub">小米手环 AI 对话助手</text>
+        </div>
+        <image class="hero-logo" src="/common/logo.png" />
       </div>
 
       <div class="card">
         <div class="row">
-          <text class="k">版本</text>
-          <text class="v">v{{ version }}（{{ versionCode }}）</text>
-        </div>
-        <div class="row">
           <text class="k">作者</text>
           <text class="v">{{ author }}</text>
         </div>
+        <div class="divider"></div>
         <div class="row">
           <text class="k">适用设备</text>
           <text class="v">小米手环</text>
         </div>
+        <div class="divider"></div>
         <div class="row">
           <text class="k">联网方式</text>
           <text class="v">AstroBox 互联网桥</text>
         </div>
+      </div>
+
+      <div class="card">
+        <text class="h">致谢</text>
+        <text class="p">感谢 AstroBox 提供设备连接、快应用安装、互联通道与插件框架支持。</text>
+        <text class="p">感谢 无源流沙 提供小米手环开源界面规范与设计素材。</text>
+      </div>
+
+      <div class="card">
+        <text class="h">使用提示</text>
+        <text class="p">· 手环本身没有原生 fetch，必须保持 AstroBox 连接并开启网桥监听。</text>
+        <text class="p">· Base URL 只填站点地址，程序会自动补 /v1。</text>
+        <text class="p">· 长文本输入建议用 AstroBox 插件推送配置，手环小键盘更适合短句。</text>
       </div>
 
       <div class="card">
@@ -41,34 +52,40 @@
         <text class="p">5. 请遵守你所接入服务商的使用条款与当地法律法规。</text>
       </div>
 
-      <div class="card">
-        <text class="h">致谢</text>
-        <text class="p">感谢 AstroBox 提供设备连接、快应用安装、互联通道与插件框架支持。</text>
-      </div>
-
-      <div class="card">
-        <text class="h">使用提示</text>
-        <text class="p">· 手环本身没有原生 fetch，必须保持 AstroBox 连接并开启网桥监听。</text>
-        <text class="p">· Base URL 只填站点地址，程序会自动补 /v1。</text>
-        <text class="p">· 长文本输入建议用 AstroBox 插件推送配置，手环小键盘更适合短句。</text>
-      </div>
-
       <div class="foot">
         <text class="foot-t">LiYH · 2026</text>
       </div>
     </scroll>
+
+    <!-- 顶部渐变遮罩与悬浮返回导航 -->
+    <image class="top-mask" src="/common/ui/top_mask.png" />
+    <div class="header-mid">
+      <text class="clock-t">{{ clock }}</text>
+      <text class="title">关于</text>
+    </div>
+    <image class="btn-tl" src="/common/ui/back.png" @click="goBack" />
+
+    <!-- 底部渐变遮罩 -->
+    <image class="bottom-mask" src="/common/ui/bottom_mask.png" />
   </div>
 </template>
 
 <script>
 import router from '@system.router';
-import { APP_VERSION, APP_VERSION_CODE, APP_AUTHOR } from '../../common/theme.js';
+import { APP_VERSION, APP_VERSION_CODE, APP_AUTHOR, getClockText } from '../../common/theme.js';
 
 export default {
   data: {
     version: APP_VERSION,
     versionCode: APP_VERSION_CODE,
     author: APP_AUTHOR,
+    clock: '09:28',
+  },
+  onInit() {
+    this.clock = getClockText();
+  },
+  onShow() {
+    this.clock = getClockText();
   },
   goBack() {
     router.back();
@@ -81,134 +98,176 @@ export default {
   width: 100%;
   height: 100%;
   flex-direction: column;
-  background-color: #121116;
-}
-
-.header {
-  height: 56px;
-  flex-shrink: 0;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 10px;
-}
-
-.title {
-  font-size: 26px;
-  font-weight: bold;
-  color: #e6e1e5;
-}
-
-.hbtn {
-  height: 40px;
-  padding: 0 14px;
-  border-radius: 20px;
-  background-color: #292731;
-  justify-content: center;
-  align-items: center;
-}
-
-.hbtn-ghost {
-  background-color: #121116;
-  width: 54px;
-}
-
-.hbtn-t {
-  font-size: 17px;
-  color: #cac4d0;
+  background-color: #000000;
 }
 
 .body {
   flex: 1;
   width: 100%;
+  height: 100%;
   min-height: 0;
   flex-direction: column;
-  align-items: stretch;
-}
-
-.hero {
-  flex-direction: column;
-  padding: 20px 0 12px 0;
   align-items: center;
 }
 
-.logo {
+.top-spacer {
+  height: 86px;
+  flex-shrink: 0;
+}
+
+.top-mask {
+  position: absolute;
+  top: 0px;
+  left: 0px;
+  width: 336px;
+  height: 86px;
+}
+
+.bottom-mask {
+  position: absolute;
+  bottom: 0px;
+  left: 0px;
+  width: 336px;
+  height: 56px;
+}
+
+.header-mid {
+  position: absolute;
+  top: 8px;
+  left: 82px;
+  width: 172px;
+  height: 68px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.clock-t {
+  font-size: 22px;
+  font-weight: bold;
+  color: rgba(255, 255, 255, 0.6);
+  lines: 1;
+}
+
+.title {
+  font-size: 30px;
+  font-weight: bold;
+  color: #ffffff;
+  lines: 1;
+}
+
+.btn-tl {
+  position: absolute;
+  top: 6px;
+  left: 6px;
   width: 72px;
   height: 72px;
-  border-radius: 22px;
-  background-color: #4f378b;
-  justify-content: center;
-  align-items: center;
 }
 
-.logo-t {
-  font-size: 26px;
-  font-weight: bold;
-  color: #eaddff;
+.hero-card {
+  flex-shrink: 0;
+  width: 324px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding: 20px 22px;
+  border-radius: 36px;
+  background-color: #262626;
+  border: 2px solid #323234;
+}
+
+.hero-left {
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-right: 12px;
 }
 
 .app-name {
-  font-size: 24px;
+  font-size: 30px;
   font-weight: bold;
-  color: #e6e1e5;
-  margin-top: 10px;
+  color: #ffffff;
+}
+
+.app-ver {
+  font-size: 21px;
+  color: rgba(255, 255, 255, 0.6);
+  margin-top: 4px;
 }
 
 .app-sub {
-  font-size: 15px;
-  color: #938f99;
-  margin-top: 4px;
+  font-size: 18px;
+  font-weight: bold;
+  color: #0d84ff;
+  margin-top: 8px;
+}
+
+.hero-logo {
+  width: 76px;
+  height: 76px;
+  flex-shrink: 0;
 }
 
 .card {
   flex-shrink: 0;
-  width: 316px;
+  width: 324px;
   flex-direction: column;
   align-items: stretch;
-  margin: 8px 10px;
-  padding: 14px 16px;
-  border-radius: 14px;
-  background-color: #1e1d24;
+  margin-bottom: 10px;
+  padding: 16px 20px;
+  border-radius: 32px;
+  background-color: #262626;
+  border: 2px solid #323234;
 }
 
 .row {
   flex-direction: row;
   justify-content: space-between;
-  min-height: 40px;
+  min-height: 44px;
   align-items: center;
 }
 
+.divider {
+  width: 100%;
+  height: 1px;
+  background-color: rgba(255, 255, 255, 0.08);
+  margin: 2px 0;
+}
+
 .k {
-  font-size: 17px;
-  color: #938f99;
+  font-size: 19px;
+  color: rgba(255, 255, 255, 0.6);
 }
 
 .v {
-  font-size: 17px;
-  color: #e6e1e5;
+  font-size: 19px;
+  font-weight: bold;
+  color: #ffffff;
 }
 
 .h {
-  font-size: 18px;
+  font-size: 22px;
   font-weight: bold;
-  color: #d0bcff;
-  margin-bottom: 8px;
+  color: #0d84ff;
+  margin-bottom: 6px;
 }
 
 .p {
-  font-size: 15px;
-  color: #cac4d0;
+  font-size: 18px;
+  color: rgba(255, 255, 255, 0.78);
   margin-top: 6px;
-  line-height: 24px;
+  line-height: 26px;
 }
 
 .foot {
-  padding: 16px 0 18px 0;
+  flex-shrink: 0;
+  padding: 14px 0 40px 0;
   align-items: center;
 }
 
 .foot-t {
-  font-size: 13px;
-  color: #49454f;
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.36);
 }
 </style>
