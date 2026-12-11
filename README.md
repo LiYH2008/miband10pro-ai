@@ -1,5 +1,9 @@
 # 腕上AI · 小米手环 10 Pro AI 聊天
 
+<a href="https://astrobox.online/open?source=res&amp;res=%E8%85%95%E4%B8%8AAI%E4%BC%B4%E4%BE%A3&amp;provider=official" target="_blank" rel="noopener noreferrer">
+  <img src="https://astrobox.online/goab/zhcn/gray.svg" alt="通过 AstroBox 获取">
+</a>
+
 一个给小米手环 10 Pro（Vela 快应用）用的 AI 聊天应用，外加一个 AstroBox 插件，用来在电脑上把接口配置一键推到手表。
 
 - 手环端：`band-app/` → `com.liyh.aichat.release.1.1.6.rpk`
@@ -180,6 +184,14 @@ cargo test --target x86_64-pc-windows-msvc
 如果你修改本项目并通过网络向他人提供服务，AGPL 要求你向用户提供对应的完整源代码。分发安装包时请同时保留本许可证与源码获取方式。
 
 第三方数据与依赖的授权说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+## 致谢
+
+本项目能跑通，离不开这些开源项目与社区工具：
+
+- [AstroBox](https://github.com/AstralSightStudios/AstroBox-Repo)：跨平台穿戴设备工具箱，提供设备连接、快应用安装与插件运行时。
+- [AstroBox 官方插件源](https://github.com/AstralSightStudios/AstroBox-NG-Plugin-Repo)：插件的分发与审核。
+- [MiWear InterconnectFetch（FetchBridge 网桥）](https://github.com/AstralSightStudios/AstroBox-NG-Plugin-MiWear-InterconnectFetch)：手环固件没有 `system.fetch`，联网请求由它转发。
 
 ## 反馈与贡献
 
