@@ -3,7 +3,7 @@
     "id": "com.liyh.aichat",
     "restype": "quick_app",
     "name": "腕上AI",
-    "description": "一个给小米手环使用的 AI 聊天应用，支持自定义API接入；外加一个 AstroBox 插件，用来在电脑上把接口配置一键推到手表\n每次重启后都需要在astrobox打开网桥插件进行监听",
+    "description": "一个给小米手环使用的 AI 聊天应用，支持自定义API接入；外加一个 AstroBox 插件，用来在电脑上把接口配置一键推到手表\n每次重启后都需要在astrobox打开网桥插件进行监听\n重要提醒：推送配置前先暂停网桥对该应用的监听",
     "preview": [
       "media/20261209233444_1.png",
       "media/20261209233819_2.png",
@@ -36,6 +36,12 @@
     },
     "bundledResources": {
       "required": [
+        {
+          "type": "plugin",
+          "id": "腕上AI伴侣"
+        }
+      ],
+      "recommended": [
         {
           "type": "plugin",
           "id": "网桥 FetchBridge"
