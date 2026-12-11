@@ -15,7 +15,7 @@
 - 新增 `protocol::redact_secrets`：敏感键名（`apiKey` / `token` / `secret` / `password` 等）整体掩码，`sk-...` 与 `Bearer ...` 形状密钥替换为占位符，`payloadText` 二次编码的内容也会先解开再清洗。
 - 解析失败只记录 `unparsed <长度>`，不落原文。
 - API Key 的「当前值」提示行改为首尾掩码，不再显示完整密钥。
-- 新增 4 个脱敏单元测试，`cargo test --lib --target x86_64-pc-windows-gnu` 全部通过。
+- 新增 5 个脱敏单元测试，`cargo test --lib --target x86_64-pc-windows-gnu` 全部通过。
 
 ## 1.1.6 请求超时与候选词
 
