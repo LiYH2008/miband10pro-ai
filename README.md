@@ -7,7 +7,7 @@
 - 手环端：`band-app/` → `com.liyh.aichat.release.1.1.7.rpk`
 - 电脑端：`astrobox-plugin/` → `腕上AI伴侣.abp`
 - 版本：手环 1.1.7 / 插件 1.1.4　作者：LiYH
-- 项目状态：初步测试版本，主流程已跑通；发现问题请提 Issue，欢迎 PR
+- 项目状态：已在小米手环 10 Pro 上通过实机测试；发现问题请提 Issue，欢迎 PR
 - 仓库：<https://github.com/LiYH2008/miband10pro-ai>
 - 许可证：GNU Affero General Public License v3.0（AGPL-3.0）
 
@@ -176,7 +176,7 @@ cargo test --target x86_64-pc-windows-msvc
 
 `net.js` 解析时同时兼容 `status` / `statusCode` / `data.body` 等别名，方便换用其它网桥。
 
-**仍需真机确认的部分**：本机没有装 FetchBridge，也没有连接手环做端到端验证。协议已按上述开源代码 1:1 对齐，若真机上仍超时，先确认 FetchBridge 里已对本应用包名 `com.liyh.aichat` 点了「监听」；再看聊天页/设置页的「网桥诊断」显示的 id、状态码与响应片段，据此调整 `net.js` 的 `pickStatus` / `pickBody`。
+**实机测试已通过**。已在小米手环 10 Pro 上完成 FetchBridge 联网端到端测试，握手、请求转发和响应接收均正常。若遇到请求超时，请先确认 FetchBridge 已监听 `com.liyh.aichat`，再查看聊天页或设置页「网桥诊断」中的请求 ID、状态码与响应片段。
 
 ## 已知限制
 
@@ -205,7 +205,7 @@ cargo test --target x86_64-pc-windows-msvc
 
 ## 反馈与贡献
 
-当前是初步测试版本，功能可能继续调整。遇到问题请到 [Issues](https://github.com/LiYH2008/miband10pro-ai/issues) 提交，附上：
+当前版本已通过实机测试，功能可能继续调整。遇到问题请到 [Issues](https://github.com/LiYH2008/miband10pro-ai/issues) 提交，附上：
 
 - 手环型号、手环端版本、插件版本
 - 复现步骤与报错文案
