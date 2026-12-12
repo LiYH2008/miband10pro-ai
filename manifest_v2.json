@@ -11,8 +11,8 @@
       "media/20261212004249_9.png",
       "media/20261212004609_10.png"
     ],
-    "icon": "media/logo.png",
-    "cover": "media/20261212003532_6(1).png",
+    "icon": "media/watchaiicon.webp",
+    "cover": "media/watchai.webp",
     "author": [
       {
         "name": "LYH666666",
@@ -26,16 +26,14 @@
       "version": "1.1.7",
       "file_name": "downloads/com.liyh.aichat.release.1.1.7.rpk",
       "versionCode": 11007
+    },
+    "xmb9p": {
+      "version": "1.1.7",
+      "file_name": "downloads/com.liyh.aichat.release.1.1.7.rpk",
+      "versionCode": 11007
     }
   },
   "ext": {
-    "trialDownloads": {
-      "xmb9p": {
-        "version": "1.1.7",
-        "file_name": "downloads/trial/com.liyh.aichat.release.1.1.7.rpk",
-        "versionCode": 11007
-      }
-    },
     "bundledResources": {
       "required": [
         {
