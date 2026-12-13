@@ -4,12 +4,21 @@
 
 一个给小米手环 10 Pro（Vela 快应用）用的 AI 聊天应用，外加一个 AstroBox 插件（都在同一仓库内），用来在电脑上把接口配置一键推到手表。
 
-- 手环端：`band-app/` → `com.liyh.aichat.release.1.1.7.rpk`
+- 手环端：`band-app/` → `com.liyh.aichat.release.1.1.8.rpk`
 - 电脑端：`astrobox-plugin/` → `腕上AI伴侣.abp`
-- 版本：手环 1.1.7 / 插件 1.1.4　作者：LiYH
-- 项目状态：已在小米手环 10 Pro 上通过实机测试；发现问题请提 Issue，欢迎 PR
+- 版本：手环 1.1.8 / 插件 1.1.4　作者：LiYH
+- 测试状态：1.1.7 已在小米手环 10 Pro 上通过实机测试。1.1.8 已通过电脑端回归测试。
 - 仓库：<https://github.com/LiYH2008/miband10pro-ai>
 - 许可证：GNU Affero General Public License v3.0（AGPL-3.0）
+
+## 1.1.8 长聊与中文输入优化
+
+- 聊天页最多显示最近 20 条消息，本地保存最近 30 条。每次发给模型的对话上下文仍为最近 10 条，系统提示词单独传入。
+- 保留逐字显示，减少动画期间的布局计算和重复刷新。
+- 中文输入最多保留 15 个候选，每页 3 个。候选栏改为点击翻页，减少按键和切换键盘页时的重复工作。
+- 两种接口的输出预算均提升至 1,000 token。用户输入沿用原有长度限制。
+- 电脑端已模拟验证 18 轮对话、重新打开聊天页，以及中英文各 1,000 token 的回复经网桥代码完整传递。蓝牙和手环固件端待实机验证。
+
 
 ## 1.1.7 界面完全重构（HyperOS 风格）
 
@@ -54,14 +63,6 @@
 - **设置页横向溢出**：`row-v` 改为 `flex: 1` + 单行省略，卡片不再被拉成整屏高。
 - 关于页版本同步为 v1.1.0（11000）。
 
-## 1.0.1 修复内容（针对第一轮真机反馈）
-
-- **键盘打不进字**：组件 `$emit` 改为对象载荷（`{text}`），父页从 `e.detail.text` 取字符；按键行高从 34px 加到 44px，字号 17px，候选条 34px；键盘容器加 `flex-shrink:0`，聊天滚动区加 `min-height:0`，避免键盘被内容挤出屏幕。
-- **整体 DPI 偏小**：聊天气泡 248→286px、正文 13→16px、输入栏 46→58px、发送键 56×34→64×44；设置页标题 20px、行高 34px、芯片 32px；关于页同步放大。
-- **AstroBox 插件输入框不能改字**：插件 UI 的输入框是受控组件，收到 `INPUT` 事件后必须用新值重绘才会显示。现在每次输入都会更新状态并重绘（与官方 MiWear InterconnectFetch 插件同一做法）；同时去掉 `without_default_styles`，避免宿主默认输入样式被剥离。
-- 插件每个字段新增「从剪贴板粘贴 / 清空」按钮：即使宿主输入框仍有兼容问题，也能把 Base URL、API Key 粘进去再推送。
-
-
 ## 功能
 
 手环端（MD3 深色界面）
@@ -93,7 +94,7 @@ AstroBox 插件（`腕上AI伴侣`）
 
 ## 快速开始
 
-1. 获取手环端 rpk：从 [Releases](https://github.com/LiYH2008/miband10pro-ai/releases) 下载（如暂未上传，按下方“构建”章节生成），再用 AstroBox 的第三方应用安装功能安装（也可用小米运动健康的调试安装入口）。请把手环端更新到 **1.1.7**；插件依赖 `hs_ping` 握手，旧手环包不会应答。
+1. 获取手环端 rpk：从 [Releases](https://github.com/LiYH2008/miband10pro-ai/releases) 下载（如暂未上传，按下方“构建”章节生成），再用 AstroBox 的第三方应用安装功能安装（也可用小米运动健康的调试安装入口）。请把手环端更新到 **1.1.8**；插件依赖 `hs_ping` 握手，旧手环包不会应答。
 2. 获取插件 `.abp`：从 Releases 下载或按“构建”章节生成，然后在 AstroBox → 插件 → 从本地安装，覆盖旧版后重启插件。
 3. 在 AstroBox 插件市场安装并启用 **FetchBridge** 网桥，并在它里面把应用包名 `com.liyh.aichat` 设为「监听」（手环固件没有 `system.fetch`，联网必须由电脑侧转发）。
 4. 打开插件，填写端点与密钥，点「推送到手环」；会先经历 1～3 秒“建立互通通道”，手环端回应后自动推送并显示成功。
@@ -118,7 +119,7 @@ AstroBox 插件（`腕上AI伴侣`）
 cd band-app
 npm install
 npm run build      # 调试包，自签 debug 证书
-npm run release    # 发布包：dist/com.liyh.aichat.release.1.1.7.rpk
+npm run release    # 发布包：dist/com.liyh.aichat.release.1.1.8.rpk
 ```
 
 依赖 `aiot-toolkit` 2.0.5 与 `@aiot-toolkit/jsc`。仓库不包含任何签名私钥；`band-app/sign/` 已被 `.gitignore` 排除，构建发布包前请按 AIoT 文档配置自己的证书（或使用调试签名）。
@@ -176,7 +177,7 @@ cargo test --target x86_64-pc-windows-msvc
 
 `net.js` 解析时同时兼容 `status` / `statusCode` / `data.body` 等别名，方便换用其它网桥。
 
-**实机测试已通过**。已在小米手环 10 Pro 上完成 FetchBridge 联网端到端测试，握手、请求转发和响应接收均正常。若遇到请求超时，请先确认 FetchBridge 已监听 `com.liyh.aichat`，再查看聊天页或设置页「网桥诊断」中的请求 ID、状态码与响应片段。
+**1.1.7 实机测试已通过**。已在小米手环 10 Pro 上完成 FetchBridge 联网端到端测试，握手、请求转发和响应接收均正常。若遇到请求超时，请先确认 FetchBridge 已监听 `com.liyh.aichat`，再查看聊天页或设置页「网桥诊断」中的请求 ID、状态码与响应片段。
 
 ## 已知限制
 
@@ -205,7 +206,7 @@ cargo test --target x86_64-pc-windows-msvc
 
 ## 反馈与贡献
 
-当前版本已通过实机测试，功能可能继续调整。遇到问题请到 [Issues](https://github.com/LiYH2008/miband10pro-ai/issues) 提交，附上：
+1.1.7 已通过实机测试。遇到问题请到 [Issues](https://github.com/LiYH2008/miband10pro-ai/issues) 提交，附上：
 
 - 手环型号、手环端版本、插件版本
 - 复现步骤与报错文案

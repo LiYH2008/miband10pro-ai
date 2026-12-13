@@ -18,13 +18,19 @@ function ensureDict() {
     charMap.set(syl, chars);
     if (syl.length > maxLen) maxLen = syl.length;
   }
-  const wordMap = new Map();
-  for (const [key, words] of raw.w) wordMap.set(key, words.split('|'));
   const rank = new Map();
   const rankStr = raw.r || '';
   for (let i = 0; i < rankStr.length; i++) rank.set(rankStr[i], i);
-  dict = { charMap, wordMap, maxLen, rank };
+  dict = { charMap, wordEntries: raw.w, wordMap: null, maxLen, rank };
   return dict;
+}
+
+function exactWords(d, buffer) {
+  if (!d.wordMap) {
+    d.wordMap = new Map(d.wordEntries);
+    d.wordEntries = null;
+  }
+  return d.wordMap.get(buffer);
 }
 
 /** 把拼音串切成音节，返回 [{ syl, complete }] */
@@ -61,8 +67,8 @@ function pushChars(items, chars, consume, limit) {
 }
 
 function rankOf(ch) {
-  const d = ensureDict();
-  return d.rank.has(ch) ? d.rank.get(ch) : 9999;
+  const rank = ensureDict().rank.get(ch);
+  return rank === undefined ? 9999 : rank;
 }
 
 /** 收集所有以 prefix 开头的音节的首批候选字，按全局字频排序 */
@@ -90,9 +96,9 @@ function prefixChars(prefix, limit) {
  * @returns {Array<{text:string, consume:number}>} consume 表示选中后应从 buffer 头部消耗多少字符
  */
 export function candidates(buffer, limit = 6) {
-  const d = ensureDict();
   const buf = String(buffer || '').toLowerCase();
   if (!buf) return [];
+  const d = ensureDict();
 
   const parts = splitSyllables(buf);
   const allComplete = parts.every((p) => p.complete);
@@ -114,9 +120,9 @@ export function candidates(buffer, limit = 6) {
     }
 
     // 多音节：优先整词
-    const words = d.wordMap.get(buf);
+    const words = exactWords(d, buf);
     if (words) {
-      for (const w of words) {
+      for (const w of words.split('|')) {
         if (items.length >= limit) break;
         items.push({ text: w, consume: buf.length });
       }
@@ -131,10 +137,11 @@ export function candidates(buffer, limit = 6) {
   // 末尾还有未完成的音节：先给整词前缀匹配，再给音节前缀的字
   const last = parts[parts.length - 1];
   if (buf.length >= 2) {
-    for (const [key, words] of d.wordMap) {
+    for (const [key, words] of d.wordMap || d.wordEntries) {
       if (items.length >= limit) break;
       if (key.length > buf.length && key.indexOf(buf) === 0) {
-        items.push({ text: words[0], consume: buf.length });
+        const separator = words.indexOf('|');
+        items.push({ text: separator < 0 ? words : words.slice(0, separator), consume: buf.length });
       }
     }
   }

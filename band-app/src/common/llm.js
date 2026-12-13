@@ -7,6 +7,9 @@
  */
 import { request } from './net.js';
 
+const CONTEXT_MESSAGE_LIMIT = 10;
+const OUTPUT_TOKEN_LIMIT = 1000;
+
 export function normalizeBaseUrl(input) {
   let u = String(input || '').trim();
   if (!u) return '';
@@ -42,7 +45,7 @@ export function buildRequest(settings, messages) {
   const system = String(settings.systemPrompt || '').trim();
   const history = messages
     .filter((m) => m && m.content && (m.role === 'user' || m.role === 'assistant'))
-    .slice(-10);
+    .slice(-CONTEXT_MESSAGE_LIMIT);
 
   let body;
   if (settings.endpoint === 'responses') {
@@ -53,14 +56,20 @@ export function buildRequest(settings, messages) {
         role: m.role,
         content: [{ type: m.role === 'assistant' ? 'output_text' : 'input_text', text: m.content }],
       })),
-      max_output_tokens: 600,
+      max_output_tokens: OUTPUT_TOKEN_LIMIT,
       stream: false,
     };
   } else {
     const list = [];
     if (system) list.push({ role: 'system', content: system });
     for (const m of history) list.push({ role: m.role, content: m.content });
-    body = { model, messages: list, max_tokens: 600, stream: false, temperature: 0.7 };
+    body = {
+      model,
+      messages: list,
+      max_tokens: OUTPUT_TOKEN_LIMIT,
+      stream: false,
+      temperature: 0.7,
+    };
   }
 
   return { url, headers, body: JSON.stringify(body) };

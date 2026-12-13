@@ -104,11 +104,13 @@
 
 <script>
 import router from '@system.router';
-import { loadSettings, loadChat, saveChat } from '../../common/config.js';
+import { CHAT_HISTORY_LIMIT, loadSettings, loadChat, saveChat } from '../../common/config.js';
 import { chat } from '../../common/llm.js';
 import { initPluginLink, announcePresence, stopPluginLinkHello } from '../../common/plugin_link.js';
 import { beginEdit, consumeEdit } from '../../common/editor.js';
 import { getClockText } from '../../common/theme.js';
+
+const VISIBLE_MESSAGE_LIMIT = 20;
 
 function textWidth(content) {
   const lines = String(content || '').split('\n');
@@ -125,7 +127,7 @@ function textWidth(content) {
 }
 
 function toMessage(role, content) {
-  return { role, content, w: textWidth(content) };
+  return { role, content, w: role === 'user' ? textWidth(content) : 0 };
 }
 
 export default {
@@ -146,6 +148,7 @@ export default {
   },
 
   onInit() {
+    this.chatHistory = [];
     this.clock = getClockText();
     this.clockTimer = setInterval(() => {
       if (!this.destroyed) this.clock = getClockText();
@@ -181,8 +184,11 @@ export default {
     const settings = await loadSettings();
     this.settings = settings;
     const history = await loadChat();
-    this.messages = history
+    this.chatHistory = history
       .filter((m) => m && m.content && (m.role === 'user' || m.role === 'assistant'))
+      .slice(-CHAT_HISTORY_LIMIT);
+    this.messages = this.chatHistory
+      .slice(-VISIBLE_MESSAGE_LIMIT)
       .map((m) => toMessage(m.role, m.content));
     this.checkConfig();
     this.scrollBottom();
@@ -233,6 +239,15 @@ export default {
     this.scrollTop = this.scrollTop + 1200 + this.messages.length * 20;
   },
 
+  appendVisibleMessage(message) {
+    this.messages = this.messages.slice(1 - VISIBLE_MESSAGE_LIMIT).concat([message]);
+  },
+
+  rememberMessage(role, content) {
+    this.chatHistory = this.chatHistory.slice(1 - CHAT_HISTORY_LIMIT).concat([{ role, content }]);
+    saveChat(this.chatHistory);
+  },
+
   async onSend() {
     if (this.thinking) return;
     const text = String(this.inputText || '').trim();
@@ -247,9 +262,8 @@ export default {
     this.inputText = '';
     this.lastFailed = '';
     this.tip = '';
-    const userMsg = toMessage('user', text);
-    this.messages = this.messages.concat([userMsg]);
-    this.persist();
+    this.rememberMessage('user', text);
+    this.appendVisibleMessage(toMessage('user', text));
     this.scrollBottom();
 
     await this.ask(text);
@@ -264,22 +278,19 @@ export default {
       this.thinkingText = this.makeDots();
     }, 420);
 
-    const history = this.messages
-      .filter((m) => m.role === 'user' || m.role === 'assistant')
-      .map((m) => ({ role: m.role, content: m.content }));
-
     try {
-      const reply = await chat(this.settings, history);
+      const reply = await chat(this.settings, this.chatHistory);
+      if (this.destroyed) return;
       this.thinking = false;
       this.stopDots();
       this.reveal(reply);
     } catch (err) {
+      if (this.destroyed) return;
       this.thinking = false;
       this.stopDots();
       const msg = err && err.message ? err.message : String(err);
-      this.messages = this.messages.concat([toMessage('error', msg)]);
+      this.appendVisibleMessage(toMessage('error', msg));
       this.lastFailed = text;
-      this.persist();
       this.scrollBottom();
     }
   },
@@ -298,8 +309,9 @@ export default {
 
   /** 逐字显示，做出流式输出的手感（网桥本身是整包返回） */
   reveal(full) {
+    this.rememberMessage('assistant', full);
     const msg = toMessage('assistant', '');
-    this.messages = this.messages.concat([msg]);
+    this.appendVisibleMessage(msg);
     const total = full.length;
     const step = Math.max(2, Math.ceil(total / 60));
     let i = 0;
@@ -310,19 +322,12 @@ export default {
         return;
       }
       i += step;
-      const shown = full.slice(0, i);
-      msg.content = shown;
-      msg.w = textWidth(shown);
+      msg.content = i >= total ? full : full.slice(0, i);
       this.messages = this.messages.slice();
       this.scrollBottom();
       if (i >= total) {
         clearInterval(this.animTimer);
         this.animTimer = null;
-        msg.content = full;
-        msg.w = textWidth(full);
-        this.messages = this.messages.slice();
-        this.persist();
-        this.scrollBottom();
       }
     }, 28);
   },
@@ -335,11 +340,6 @@ export default {
     while (list.length && list[list.length - 1].role === 'error') list.pop();
     this.messages = list;
     this.ask(text);
-  },
-
-  persist() {
-    const list = this.messages.filter((m) => m.role === 'user' || m.role === 'assistant');
-    saveChat(list);
   },
 };
 </script>

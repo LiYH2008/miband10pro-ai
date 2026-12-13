@@ -2,14 +2,17 @@
   <div class="kb">
     <div class="bar-wrap">
       <div class="bar">
-        <text class="{{ buffer ? 'comp-active' : 'comp-idle' }}">{{ composing }}</text>
-        <scroll class="cands" id="candscroll" scroll-x="{{ true }}" if="{{ cands.length > 0 }}">
-          <div class="candrow" style="width: {{ candW }}px">
-            <div class="{{ $idx === 0 ? 'cand-first' : 'cand' }}" for="{{ cands }}" @click="pick($idx)">
-              <text class="{{ $idx === 0 ? 'cand-t-first' : 'cand-t' }}">{{ cands[$idx].text }}</text>
-            </div>
+        <text class="comp-idle" if="{{ !buffer }}">{{ hint }}</text>
+        <text class="comp-idle" if="{{ buffer && !visibleCandidates[0] }}">{{ buffer }}</text>
+        <div class="candrow" if="{{ visibleCandidates[0] }}">
+          <text class="comp-active">{{ buffer }}</text>
+          <div class="cand" @click="pickVisible(0)"><text class="cand-t">{{ visibleCandidates[0] }}</text></div>
+          <div class="cand" @click="pickVisible(1)"><text class="cand-t">{{ visibleCandidates[1] }}</text></div>
+          <div class="cand" @click="pickVisible(2)"><text class="cand-t">{{ visibleCandidates[2] }}</text></div>
+          <div class="cand-next" @click="nextCandidates">
+            <text class="cand-next-t">{{ candidatePageLabel }}</text>
           </div>
-        </scroll>
+        </div>
       </div>
     </div>
 
@@ -107,6 +110,9 @@
 <script>
 import { candidates } from '../../common/pinyin.js';
 
+const CANDIDATE_LIMIT = 15;
+const CANDIDATES_PER_PAGE = 3;
+
 export default {
   props: {
     startMode: {
@@ -118,56 +124,61 @@ export default {
     page: 0,
     shift: false,
     buffer: '',
-    cands: [],
-    candW: 0,
-    composing: '中文 · 左半',
+    hint: '中文 · 左半',
+    visibleCandidates: ['', '', ''],
+    candidatePageLabel: '',
   },
   onInit() {
     if (this.startMode === 'en') this.mode = 'en';
-    this.lastTapAt = 0;
-    this.refresh();
+    this.candidateList = [];
+    this.candidateOffset = 0;
+    this.updateHint();
   },
   /** 事件统一用对象传递，父组件从 evt.detail.text 取值 */
   emitText(name, text) {
     this.$emit(name, { text: text, value: text });
   },
   refresh() {
-    const list = this.mode === 'cn' && this.buffer ? candidates(this.buffer, 24) : [];
-    const hint = this.page === 0 ? '左半' : this.page === 1 ? '右半' : '数字';
-    this.cands = list;
-    this.candW = this.measureCandidates(list);
-    this.composing = this.mode === 'cn'
-      ? (this.buffer ? this.buffer : `中文 · ${hint}（左右滑切区）`)
-      : `EN · ${hint}（左右滑切区）`;
-    if (list.length > 0) {
-      const self = this;
-      setTimeout(() => self.resetCandScroll(), 30);
-    }
+    this.candidateList = this.mode === 'cn' && this.buffer
+      ? candidates(this.buffer, CANDIDATE_LIMIT)
+      : [];
+    this.candidateOffset = 0;
+    this.showCandidatePage();
   },
-  /** 候选条是横向 scroll，需要手动给出内容宽度，并保证首选项可见 */
-  measureCandidates(list) {
-    let w = 0;
-    for (let i = 0; i < list.length; i++) {
-      const n = String(list[i].text || '').length;
-      w += Math.max(42, n * 18 + 16) + 4;
+  showCandidatePage() {
+    const offset = this.candidateOffset;
+    const list = this.candidateList;
+    const visible = ['', '', ''];
+    for (let i = 0; i < CANDIDATES_PER_PAGE && offset + i < list.length; i++) {
+      visible[i] = list[offset + i].text;
     }
-    return w + 4;
+    this.visibleCandidates = visible;
+    const pages = Math.ceil(list.length / CANDIDATES_PER_PAGE);
+    this.candidatePageLabel = pages > 1
+      ? `${offset / CANDIDATES_PER_PAGE + 1}/${pages} ›`
+      : '';
   },
-  resetCandScroll() {
-    const el = typeof this.$element === 'function' ? this.$element('candscroll') : null;
-    if (el && typeof el.scrollTo === 'function') {
-      el.scrollTo({ left: 0, top: 0 });
-    }
+  nextCandidates() {
+    if (this.candidateList.length <= CANDIDATES_PER_PAGE) return;
+    const next = this.candidateOffset + CANDIDATES_PER_PAGE;
+    this.candidateOffset = next < this.candidateList.length ? next : 0;
+    this.showCandidatePage();
+  },
+  updateHint() {
+    const area = this.page === 0 ? '左半' : this.page === 1 ? '右半' : '数字';
+    this.hint = `${this.mode === 'cn' ? '中文' : 'EN'} · ${area}（左右滑切区）`;
   },
   onSwipe(e) {
     const d = e && e.detail ? e.detail : e;
     const idx = d && d.index !== undefined ? Number(d.index) : 0;
-    this.page = idx >= 0 && idx <= 2 ? idx : 0;
-    this.refresh();
+    if (idx !== 0 && idx !== 1 && idx !== 2) return;
+    if (idx === this.page) return;
+    this.page = idx;
+    this.updateHint();
   },
   togglePage() {
     this.page = this.page === 2 ? 0 : 2;
-    this.refresh();
+    this.updateHint();
   },
   tap(k) {
     const ch = String(k);
@@ -205,17 +216,21 @@ export default {
   toggleMode() {
     this.mode = this.mode === 'cn' ? 'en' : 'cn';
     this.buffer = '';
+    this.updateHint();
     this.refresh();
   },
+  pickVisible(slot) {
+    this.pick(this.candidateOffset + slot);
+  },
   pick(i) {
-    const item = this.cands[i];
+    const item = this.candidateList[i];
     if (!item) return;
     this.emitText('commit', item.text);
     this.buffer = this.buffer.slice(item.consume);
     this.refresh();
   },
   space() {
-    if (this.mode === 'cn' && this.cands.length > 0) {
+    if (this.mode === 'cn' && this.candidateList.length > 0) {
       this.pick(0);
       return;
     }
@@ -271,12 +286,13 @@ export default {
 }
 
 .comp-active {
-  font-size: 18px;
+  width: 48px;
+  font-size: 16px;
   font-weight: bold;
   color: #0d84ff;
-  margin-right: 8px;
   flex-shrink: 0;
   lines: 1;
+  text-overflow: ellipsis;
 }
 
 .comp-idle {
@@ -287,35 +303,17 @@ export default {
   text-overflow: ellipsis;
 }
 
-.cands {
-  flex: 1;
-  min-width: 0;
-  height: 36px;
-}
-
 .candrow {
+  width: 296px;
   height: 36px;
   flex-direction: row;
   align-items: center;
 }
 
-.cand-first {
-  height: 32px;
-  min-width: 42px;
-  padding: 0 8px;
-  margin-right: 4px;
-  border-radius: 16px;
-  background-color: #0d6eff;
-  justify-content: center;
-  align-items: center;
-  flex-shrink: 0;
-}
-
 .cand {
-  height: 32px;
-  min-width: 42px;
-  padding: 0 8px;
-  margin-right: 4px;
+  width: 66px;
+  height: 34px;
+  margin-right: 2px;
   border-radius: 16px;
   background-color: #323236;
   justify-content: center;
@@ -323,16 +321,23 @@ export default {
   flex-shrink: 0;
 }
 
-.cand-t-first {
-  font-size: 17px;
-  font-weight: bold;
+.cand-t {
+  font-size: 16px;
   color: #ffffff;
   lines: 1;
 }
 
-.cand-t {
-  font-size: 17px;
-  color: #ffffff;
+.cand-next {
+  width: 44px;
+  height: 36px;
+  flex-shrink: 0;
+  justify-content: center;
+  align-items: center;
+}
+
+.cand-next-t {
+  font-size: 15px;
+  color: #6eb6ff;
   lines: 1;
 }
 
