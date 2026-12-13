@@ -1,6 +1,8 @@
 # 腕上AI · 小米手环 10 Pro AI 聊天
 
-[![通过 AstroBox 获取](https://astrobox.online/goab/zhcn/gray.svg)](https://abox.run/open?source=resv2&id=com.liyh.aichat&provider=OfficialV2)
+[![通过 AstroBox 获取](https://astrobox.online/goab/zhcn/gray.svg)](https://abox.run/open?source=resv2&id=com.liyh.aichat&provider=OfficialV2) 快应用
+
+[![通过 AstroBox 获取](https://astrobox.online/goab/zhcn/gray.svg)](https://raw.githubusercontent.com/LiYH2008/miband10pro-ai/refs/heads/main/astrobox-plugin/dist/%E8%85%95%E4%B8%8AAI%E4%BC%B4%E4%BE%A3.abp) 插件
 
 一个给小米手环 10 Pro（Vela 快应用）用的 AI 聊天应用，外加一个 AstroBox 插件（都在同一仓库内），用来在电脑上把接口配置一键推到手表。
 
