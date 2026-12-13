@@ -30,6 +30,9 @@ struct PluginState {
     hs_tries: u32,
     listener_addr: Option<String>,
     last_app_hello: Option<(String, Instant)>,
+    focused_field: Option<String>,
+    focus_generation: u64,
+    render_pending: bool,
 }
 
 static STATE: OnceLock<Mutex<PluginState>> = OnceLock::new();
@@ -50,6 +53,9 @@ fn state() -> &'static Mutex<PluginState> {
             hs_tries: 0,
             listener_addr: None,
             last_app_hello: None,
+            focused_field: None,
+            focus_generation: 0,
+            render_pending: false,
         })
     })
 }
@@ -70,6 +76,8 @@ pub async fn render_root(element_id: &str) {
     {
         let mut st = lock_state();
         st.root_id = Some(element_id.to_string());
+        st.focused_field = None;
+        st.focus_generation += 1;
     }
     refresh_connection().await;
 }
@@ -137,32 +145,39 @@ async fn ensure_band_app_ready() -> Result<String, String> {
     Ok(dev.addr)
 }
 
-/// 处理来自宿主的 UI 事件。
-///
-/// 输入框由宿主按 `value` 属性受控渲染：收到 INPUT 后必须用新值重绘一次，
-/// 否则下一次渲染仍用旧值，表现就是「输入框里打不进字」。
-/// 这一点与官方 MiWear InterconnectFetch 插件的做法一致。
 pub async fn handle_ui_event(ev: ui::Event, event_id: &str, payload: &str) -> String {
     match ev {
-        ui::Event::Input => {
-            let value = protocol::extract_input_value(payload);
-            {
-                let mut st = lock_state();
-                match event_id {
-                    "in_base" => st.cfg.base_url = value,
-                    "in_key" => st.cfg.api_key = value,
-                    "in_model" => st.cfg.model = value,
-                    "in_prompt" => st.cfg.system_prompt = value,
-                    _ => {}
-                }
-            }
-            redraw();
-            return String::new();
+        ui::Event::Focus if is_config_input(event_id) => {
+            let mut st = lock_state();
+            st.focused_field = Some(event_id.to_owned());
+            st.focus_generation += 1;
         }
-        ui::Event::Change => {
-            // 失焦时宿主也会发 CHANGE，值已经由 INPUT 同步过，直接忽略，
-            // 避免重复重绘打断输入。
-            return String::new();
+        ui::Event::Blur if is_config_input(event_id) => {
+            let generation = {
+                let mut st = lock_state();
+                if st.focused_field.as_deref() != Some(event_id) {
+                    return String::new();
+                }
+                st.focus_generation += 1;
+                st.focus_generation
+            };
+            // Allow a focus or click on the next control to finish before replacing the tree.
+            timer::set_timeout(180, &format!("form_blur:{generation}"));
+        }
+        ui::Event::Input => {
+            let mut st = lock_state();
+            let field = match event_id {
+                "in_base" => &mut st.cfg.base_url,
+                "in_key" => &mut st.cfg.api_key,
+                "in_model" => &mut st.cfg.model,
+                "in_prompt" => &mut st.cfg.system_prompt,
+                _ => return String::new(),
+            };
+            let value = protocol::extract_input_value(payload);
+            if *field != value {
+                *field = value;
+                st.render_pending = true;
+            }
         }
         ui::Event::Click => match event_id {
             "paste_base" | "paste_key" | "paste_model" | "paste_prompt" => {
@@ -249,6 +264,10 @@ pub async fn handle_ui_event(ev: ui::Event, event_id: &str, payload: &str) -> St
         _ => {}
     }
     String::new()
+}
+
+fn is_config_input(event_id: &str) -> bool {
+    matches!(event_id, "in_base" | "in_key" | "in_model" | "in_prompt")
 }
 
 const HS_POLL_MS: u64 = 600;
@@ -422,6 +441,20 @@ fn unwrap_timer_payload(raw: &str) -> String {
 
 pub async fn handle_timer_event(payload: &str) {
     let payload = unwrap_timer_payload(payload);
+    if let Some(generation) = payload.strip_prefix("form_blur:").and_then(|value| value.parse::<u64>().ok()) {
+        let refresh = {
+            let mut st = lock_state();
+            if st.focus_generation != generation {
+                return;
+            }
+            st.focused_field = None;
+            st.render_pending
+        };
+        if refresh {
+            redraw();
+        }
+        return;
+    }
     match payload.as_str() {
         "hs_tick" => {
             hs_tick().await;
@@ -532,26 +565,28 @@ pub async fn handle_interconnect_message(payload: &str) {
             on_channel_ready(&session).await;
         }
         BandEvent::AppHello { version_name, version_code } => {
-            {
+            let (has_pending, version_changed) = {
                 let mut st = lock_state();
                 if let Ok(envelope) = serde_json::from_str::<serde_json::Value>(payload) {
                     if let Some(addr) = envelope["addr"].as_str() {
                         st.last_app_hello = Some((addr.to_owned(), Instant::now()));
                     }
                 }
-                let current = st.app_version_name.clone();
-                st.app_version_name = if !version_name.is_empty() {
+                let version = if !version_name.is_empty() {
                     version_name
                 } else if version_code > 0 {
                     format!("v{}", version_code)
                 } else {
-                    current
+                    st.app_version_name.clone()
                 };
-            }
+                let changed = st.app_version_name != version;
+                st.app_version_name = version;
+                (st.pending_op.is_some(), changed)
+            };
             // 应用主动报到即可视为通道已就绪，不再依赖下行 ping 是否送达。
-            if lock_state().pending_op.is_some() {
+            if has_pending {
                 on_channel_ready("").await;
-            } else {
+            } else if version_changed {
                 redraw();
             }
         }
@@ -616,9 +651,11 @@ fn md3_input(event: &str, value: &str, placeholder: &str) -> ui::Element {
         .padding_bottom(10)
         .text_color("#E6E1E5")
         .size(14)
-        .prop("value", value)
+        .prop("defaultValue", value)
         .prop("placeholder", placeholder)
         .on(ui::Event::Input, event)
+        .on(ui::Event::Focus, event)
+        .on(ui::Event::Blur, event)
 }
 
 fn md3_textarea(event: &str, value: &str, placeholder: &str) -> ui::Element {
@@ -631,10 +668,12 @@ fn md3_textarea(event: &str, value: &str, placeholder: &str) -> ui::Element {
         .padding(10)
         .text_color("#E6E1E5")
         .size(13)
-        .prop("value", value)
+        .prop("defaultValue", value)
         .prop("placeholder", placeholder)
         .prop("rows", "3")
         .on(ui::Event::Input, event)
+        .on(ui::Event::Focus, event)
+        .on(ui::Event::Blur, event)
 }
 
 fn md3_mini_btn(label: &str, event: &str) -> ui::Element {
@@ -723,8 +762,13 @@ fn field(label: &str, hint: &str, control: ui::Element) -> ui::Element {
 
 fn redraw() {
     let tree = {
-        let st = lock_state();
+        let mut st = lock_state();
         let Some(root_id) = st.root_id.clone() else { return; };
+        if st.focused_field.is_some() {
+            st.render_pending = true;
+            return;
+        }
+        st.render_pending = false;
 
         let mut root = ui::Element::new(ui::ElementType::Div, None)
             .flex()

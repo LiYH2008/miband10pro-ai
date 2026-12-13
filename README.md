@@ -8,10 +8,15 @@
 
 - 手环端：`band-app/` → `com.liyh.aichat.release.1.1.10.rpk`
 - 电脑端：`astrobox-plugin/` → `腕上AI伴侣.abp`
-- 版本：手环 1.1.10 / 插件 1.1.6　作者：LiYH
+- 版本：手环 1.1.10 / 插件 1.1.7　作者：LiYH
 - 测试状态：1.1.8 已通过电脑端回归测试，并经小米手环 10 Pro 实机测试。新版组合待实机验证。
 - 仓库：<https://github.com/LiYH2008/miband10pro-ai>
 - 许可证：GNU Affero General Public License v3.0（AGPL-3.0）
+
+## 伴侣 1.1.7 修复输入失焦
+
+- 在 Base URL、API Key、模型名称和系统提示词里输入时，不再每个字符都重绘表单。
+- 编辑内容实时记录，离开输入框后刷新「当前值」。剪贴板粘贴和清空可继续使用。
 
 ## 1.1.10 / 伴侣 1.1.6 连接诊断与监听共存
 
@@ -103,7 +108,7 @@ AstroBox 插件（`腕上AI伴侣`）
 
 ## 快速开始
 
-1. 安装手环端 **1.1.10** 的 RPK 和腕上AI伴侣 **1.1.6** 的 ABP。可按下方「构建」章节生成安装包。
+1. 安装手环端 **1.1.10** 的 RPK 和腕上AI伴侣 **1.1.7** 的 ABP。可从 [Releases](https://github.com/LiYH2008/miband10pro-ai/releases) 下载，也可按下方「构建」章节生成安装包。
 2. 使用 **AstroBox v2.3.0 或更新版本**连接手环，并启用腕上AI伴侣与 FetchBridge。已有监听可以继续使用，首次联网超时时请在 FetchBridge 内添加 `com.liyh.aichat`。
 3. 在伴侣里填写接口信息并点「推送到手环」，也可以直接在手环设置里填写。用手环上的「测试连接」确认联网。
 
