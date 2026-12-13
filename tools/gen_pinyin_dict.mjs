@@ -124,19 +124,14 @@ function main() {
 
   const payload = { v: 4, s: sylOut, w: wordOut, r: rankOut };
   const json = JSON.stringify(payload);
-  const header = [
-    '// 自动生成，请勿手改。生成器：tools/gen_pinyin_dict.mjs',
-    '// 数据来源：pinyin-pro 词典（MIT）+ SUBTLEX-CH 字频（MIT）+ segmentit 词频（MIT）',
-    `export default ${JSON.stringify(json)};`,
-    '',
-  ].join('\n');
+  const output = `export default ${JSON.stringify(json)};\n`;
 
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
-  fs.writeFileSync(OUT, header, 'utf8');
+  fs.writeFileSync(OUT, output, 'utf8');
 
   console.log(`音节 ${sylOut.length} 个，汉字 ${charCount} 个`);
   console.log(`词语 ${wordOut.length} 条`);
-  console.log(`输出 ${OUT}，${(header.length / 1024).toFixed(1)} KB`);
+  console.log(`输出 ${OUT}，${(output.length / 1024).toFixed(1)} KB`);
 }
 
 main();

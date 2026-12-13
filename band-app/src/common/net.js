@@ -1,14 +1,4 @@
-/**
- * 手环联网层：通过 AstroBox 互联通道，由电脑侧 FetchBridge 网桥代发 HTTP。
- *
- * 协议对齐开源实现 leset0ng/interconn-fetch（网桥 FetchBridge 同源）：
- *   请求：{ tag:'fetch', id, url, options:{ method, headers, body } }
- *   响应：{ tag:'fetch', id, resp:{ status, headers, body } }
- * 握手 __hs__ 由 link.js 统一处理。
- *
- * 同时兼容若干别名（type/requestId/statusCode/data.body），便于适配其它网桥。
- */
-import { subscribe, send, linkReady } from './link.js';
+import { subscribe, send } from './link.js';
 
 const TIMEOUT_MS = 90000;
 
@@ -20,21 +10,13 @@ function delay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export function initBridge() {
-  return linkReady();
-}
-
-export function isBridgeReady() {
-  return linkReady();
-}
-
 export function getLastExchange() {
   return lastExchange;
 }
 
 function pickStatus(msg) {
   const r = msg.resp || (msg.data && msg.data.resp) || {};
-  const list = [r.status, msg.status, msg.statusCode, msg.status_code];
+  const list = [r.status, r.statusCode, r.status_code, msg.status, msg.statusCode, msg.status_code];
   for (const c of list) {
     const n = Number(c);
     if (n) return n;
@@ -50,10 +32,10 @@ function pickBody(msg) {
   if (body === undefined) body = msg.text;
   if (body === undefined) body = msg.data;
   if (body && typeof body === 'object') {
-    // FetchBridge 正常返回字符串；对象兜底转成 JSON 文本
+
     try {
       return JSON.stringify(body);
-    } catch (e) {
+    } catch {
       return String(body);
     }
   }
@@ -64,22 +46,31 @@ subscribe((msg) => {
   if (msg.tag && msg.tag !== 'fetch') return;
   const id = msg.id !== undefined ? msg.id : msg.requestId !== undefined ? msg.requestId : msg.request_id;
   if (id === undefined) return;
-  const waiter = pending.get(String(id));
+  const key = String(id);
+  const waiter = pending.get(key);
   if (!waiter) return;
 
   clearTimeout(waiter.timer);
-  pending.delete(String(id));
+  pending.delete(key);
 
   const status = pickStatus(msg);
   const body = pickBody(msg);
-  lastExchange = `#${id} ${status || 'ERR'} ${String(body).slice(0, 200)}`;
+  const response = msg.resp || (msg.data && msg.data.resp) || {};
+  const responsePreview = waiter.diagnostic ? '' : ` ${body.slice(0, 200)}`;
+  lastExchange = `FetchBridge #${id} ${status || 'ERR'}${responsePreview}`;
 
-  if (msg.type === 'fetch_error' || msg.ok === false || (status && status >= 400)) {
-    waiter.reject(new Error(`网桥返回 ${status || '错误'}：${String(body).slice(0, 150)}`));
+  if (status < 400 && (msg.type === 'fetch_error' || msg.ok === false || response.ok === false)) {
+    waiter.reject(bridgeError('bridge_error', `网桥转发失败：${body.slice(0, 150)}`));
     return;
   }
   waiter.resolve({ status: status || 200, body });
 });
+
+function bridgeError(code, message) {
+  const error = new Error(message);
+  error.code = code;
+  return error;
+}
 
 async function sendWithRetry(payload) {
   let lastErr = null;
@@ -95,11 +86,7 @@ async function sendWithRetry(payload) {
   throw lastErr || new Error('互联消息发送失败');
 }
 
-/**
- * 发起一次 HTTP 请求，由电脑侧网桥代发。
- * @returns {Promise<{status:number, body:string}>}
- */
-export function request({ url, method = 'GET', headers = {}, body = '' }) {
+export function request({ url, method = 'GET', headers = {}, body = '', diagnostic = false }) {
   if (!url) return Promise.reject(new Error('请求地址为空'));
   const id = `f${++seq}-${Date.now()}`;
   const payload = {
@@ -116,16 +103,18 @@ export function request({ url, method = 'GET', headers = {}, body = '' }) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       pending.delete(id);
-      reject(new Error('请求超时（90 秒），请确认 FetchBridge 已监听本应用（com.liyh.aichat）'));
+      lastExchange = `FetchBridge #${id} 等待响应超时`;
+      reject(bridgeError('no_response', 'FetchBridge 请求超时（90 秒），请检查 AstroBox 连接和监听状态'));
     }, TIMEOUT_MS);
 
-    // 先登记再发送，避免响应比登记更快到达
-    pending.set(id, { resolve, reject, timer });
+    pending.set(id, { resolve, reject, timer, diagnostic });
 
     sendWithRetry(payload).catch((e) => {
+      if (!pending.has(id)) return;
       clearTimeout(timer);
       pending.delete(id);
-      reject(e);
+      lastExchange = `FetchBridge #${id} 互联发送失败`;
+      reject(bridgeError('send_failed', e && e.message ? e.message : '互联消息发送失败'));
     });
   });
 }

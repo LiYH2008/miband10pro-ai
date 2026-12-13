@@ -1,10 +1,3 @@
-/**
- * 拼音输入引擎（离线，无网络依赖）。
- *
- * - 全拼：输入 nihao，候选「你好」；输入 wo，首选「我」
- * - 逐字：无词组时按首个音节给字，选字后保留剩余字母继续输入
- * - 词库：415 个音节、8500 余汉字、2500 常用词，均按真实语料词频排序
- */
 import DICT_RAW from './pinyin_dict.js';
 
 let dict = null;
@@ -33,7 +26,6 @@ function exactWords(d, buffer) {
   return d.wordMap.get(buffer);
 }
 
-/** 把拼音串切成音节，返回 [{ syl, complete }] */
 function splitSyllables(buffer) {
   const d = ensureDict();
   const parts = [];
@@ -71,7 +63,6 @@ function rankOf(ch) {
   return rank === undefined ? 9999 : rank;
 }
 
-/** 收集所有以 prefix 开头的音节的首批候选字，按全局字频排序 */
 function prefixChars(prefix, limit) {
   const d = ensureDict();
   const seen = new Set();
@@ -89,12 +80,6 @@ function prefixChars(prefix, limit) {
   return list.slice(0, limit);
 }
 
-/**
- * 计算候选。
- * @param {string} buffer 已输入的拼音字母（小写）
- * @param {number} limit 最多返回多少个候选
- * @returns {Array<{text:string, consume:number}>} consume 表示选中后应从 buffer 头部消耗多少字符
- */
 export function candidates(buffer, limit = 6) {
   const buf = String(buffer || '').toLowerCase();
   if (!buf) return [];
@@ -111,7 +96,7 @@ export function candidates(buffer, limit = 6) {
         return items;
       }
       if (buf === 'n' || buf === 'm') {
-        // n/m 本身是生僻音节（唔/呣），单字母时按前缀给常用字
+
         pushChars(items, prefixChars(buf, limit), buf.length, limit);
         return items;
       }
@@ -119,7 +104,6 @@ export function candidates(buffer, limit = 6) {
       return items;
     }
 
-    // 多音节：优先整词
     const words = exactWords(d, buf);
     if (words) {
       for (const w of words.split('|')) {
@@ -127,14 +111,13 @@ export function candidates(buffer, limit = 6) {
         items.push({ text: w, consume: buf.length });
       }
     }
-    // 词不够时补首音节的字，选完保留剩余拼音
+
     if (items.length < limit) {
       pushChars(items, d.charMap.get(parts[0].syl), parts[0].syl.length, limit);
     }
     return items;
   }
 
-  // 末尾还有未完成的音节：先给整词前缀匹配，再给音节前缀的字
   const last = parts[parts.length - 1];
   if (buf.length >= 2) {
     for (const [key, words] of d.wordMap || d.wordEntries) {
@@ -151,9 +134,4 @@ export function candidates(buffer, limit = 6) {
   }
 
   return items;
-}
-
-/** 是否含有待上屏的拼音 */
-export function hasComposing(buffer) {
-  return !!buffer;
 }

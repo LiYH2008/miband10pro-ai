@@ -1,11 +1,8 @@
-<!-- 输入统一走 pages/textinput -->
-
 <template>
   <div class="page">
     <scroll class="chat" scroll-y="true" scroll-top="{{ scrollTop }}">
       <div class="top-spacer"></div>
 
-      <!-- 提示条（推送成功或已有历史记录但未配置时显示） -->
       <div class="tip-wrap" if="{{ tip && (messages.length > 0 || tipKind === 'ok') }}" @click="onTipTap">
         <div class="{{ tipKind === 'ok' ? 'tip-card-ok' : 'tip-card-warn' }}">
           <div class="{{ tipKind === 'ok' ? 'tip-dot-ok' : 'tip-dot-warn' }}"></div>
@@ -13,7 +10,6 @@
         </div>
       </div>
 
-      <!-- 空状态引导（未配置 / 已就绪） -->
       <div class="empty-wrap" if="{{ messages.length === 0 && !thinking }}">
         <div class="empty-box" if="{{ !hasConfig }}">
           <image class="empty-img" src="/common/ui/status_link.png" />
@@ -35,7 +31,6 @@
         </div>
       </div>
 
-      <!-- 对话流：用户蓝色胶囊 + 助手全宽正文（避免复合类名冲突） -->
       <div class="msg-slot" for="{{ messages }}">
         <div class="row-user" if="{{ $item.role === 'user' }}">
           <div class="bubble-user" style="width: {{ $item.w }}px;">
@@ -59,7 +54,6 @@
         </div>
       </div>
 
-      <!-- 思考中动画 -->
       <div class="wrap-assistant" if="{{ thinking }}">
         <div class="ai-head">
           <image class="ai-avatar" src="/common/ui/ai_avatar.png" />
@@ -74,7 +68,6 @@
       <div class="{{ lastFailed ? 'bottom-spacer-tall' : 'bottom-spacer' }}"></div>
     </scroll>
 
-    <!-- 顶部渐变遮罩与悬浮角标导航 -->
     <image class="top-mask" src="/common/ui/top_mask.png" />
     <div class="header-mid">
       <text class="clock-t">{{ clock }}</text>
@@ -83,7 +76,6 @@
     <image class="btn-tl" src="/common/ui/info.png" @click="goAbout" />
     <image class="btn-tr" src="/common/ui/more.png" @click="goSettings" />
 
-    <!-- 底部渐变遮罩与悬浮输入栏 -->
     <image class="bottom-mask" src="/common/ui/bottom_mask.png" />
 
     <div class="retry-pill" if="{{ lastFailed }}" @click="retry">
@@ -307,7 +299,6 @@ export default {
     }
   },
 
-  /** 逐字显示，做出流式输出的手感（网桥本身是整包返回） */
   reveal(full) {
     this.rememberMessage('assistant', full);
     const msg = toMessage('assistant', '');

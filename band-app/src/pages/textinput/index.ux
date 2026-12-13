@@ -41,7 +41,6 @@ import router from '@system.router';
 import { readEdit, finishEdit, cancelEdit } from '../../common/editor.js';
 import { getClockText } from '../../common/theme.js';
 
-/** 单字符宽度单位：中文/全角/大写/w/m 记 2，其余记 1 */
 function charUnits(ch) {
   const code = ch.charCodeAt(0);
   if (ch === 'w' || ch === 'm' || ch === 'W' || ch === 'M') return 2;
@@ -78,7 +77,7 @@ export default {
   },
 
   refreshWindow() {
-    const total = 22; // 适配 23px 字号与 288px 内宽的可视窗口
+    const total = 22;
     let before = '';
     let used = 0;
     for (let i = this.cursor - 1; i >= 0; i--) {

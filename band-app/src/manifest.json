@@ -1,8 +1,8 @@
 {
   "package": "com.liyh.aichat",
   "name": "腕上AI",
-  "versionName": "1.1.8",
-  "versionCode": 11008,
+  "versionName": "1.1.10",
+  "versionCode": 11010,
   "minPlatformVersion": 1200,
   "minAPILevel": 2,
   "icon": "/common/logo.png",

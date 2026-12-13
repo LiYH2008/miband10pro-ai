@@ -131,7 +131,6 @@ pub fn decode_band_event(payload: &str) -> Option<BandEvent> {
         }
         break;
     }
-
     let ty = val.get("type")?.as_str()?;
     match ty {
         "ai_config" => Some(BandEvent::Config(AiConfig::from_value(&val["config"]))),

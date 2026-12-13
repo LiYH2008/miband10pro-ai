@@ -16,7 +16,6 @@
       </div>
     </div>
 
-    <!-- 三页键盘：字母左半 / 字母右半 / 数字符号，左右滑动切换 -->
     <swiper class="kswipe" index="{{ page }}" loop="false" indicator="false" @change="onSwipe">
       <div class="kpage">
         <div class="row">
@@ -114,11 +113,6 @@ const CANDIDATE_LIMIT = 15;
 const CANDIDATES_PER_PAGE = 3;
 
 export default {
-  props: {
-    startMode: {
-      default: 'cn',
-    },
-  },
   data: {
     mode: 'cn',
     page: 0,
@@ -129,12 +123,11 @@ export default {
     candidatePageLabel: '',
   },
   onInit() {
-    if (this.startMode === 'en') this.mode = 'en';
     this.candidateList = [];
     this.candidateOffset = 0;
     this.updateHint();
   },
-  /** 事件统一用对象传递，父组件从 evt.detail.text 取值 */
+
   emitText(name, text) {
     this.$emit(name, { text: text, value: text });
   },
@@ -248,10 +241,6 @@ export default {
     this.buffer = '';
     this.refresh();
     this.$emit('close', {});
-  },
-  resetInput() {
-    this.buffer = '';
-    this.refresh();
   },
 };
 </script>

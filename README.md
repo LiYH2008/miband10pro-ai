@@ -6,12 +6,19 @@
 
 一个给小米手环 10 Pro（Vela 快应用）用的 AI 聊天应用，外加一个 AstroBox 插件（都在同一仓库内），用来在电脑上把接口配置一键推到手表。
 
-- 手环端：`band-app/` → `com.liyh.aichat.release.1.1.8.rpk`
+- 手环端：`band-app/` → `com.liyh.aichat.release.1.1.10.rpk`
 - 电脑端：`astrobox-plugin/` → `腕上AI伴侣.abp`
-- 版本：手环 1.1.8 / 插件 1.1.4　作者：LiYH
-- 测试状态：1.1.8 已通过电脑端回归测试，并经小米手环 10 Pro 实机测试。
+- 版本：手环 1.1.10 / 插件 1.1.6　作者：LiYH
+- 测试状态：1.1.8 已通过电脑端回归测试，并经小米手环 10 Pro 实机测试。新版组合待实机验证。
 - 仓库：<https://github.com/LiYH2008/miband10pro-ai>
 - 许可证：GNU Affero General Public License v3.0（AGPL-3.0）
+
+## 1.1.10 / 伴侣 1.1.6 连接诊断与监听共存
+
+- 腕上AI伴侣负责配置同步，FetchBridge 负责所有 AI 请求。
+- 伴侣在同一设备连接期间复用已登记的监听，检测到手环应用仍在运行时会复用现有页面。
+- 设置页的「测试连接」区分缺少配置、网桥无回应、API 鉴权失败和连接成功。
+- **监听共存要求 AstroBox v2.3.0 或更新版本。** 满足此要求时，可保持两个插件同时启用，在同步配置前后无需切换监听。
 
 ## 1.1.8 长聊与中文输入优化
 
@@ -90,17 +97,15 @@ AstroBox 插件（`腕上AI伴侣`）
 - 解析失败时只记录 `unparsed <长度>`，同样不输出原文。
 - 通用脱敏函数 `protocol::redact_secrets` 会掩码 `apiKey` / `token` / `secret` / `password` 等键，并把 `sk-...`、`Bearer ...` 形状的密钥替换成占位符，含 `payloadText` 二次编码的情况。
 - API Key 的「当前值」提示行只显示首尾片段，不显示完整密钥。
-- API Key 只保存在手环本地存储，插件不上传到任何服务器。
+- API Key 保存在手环本地存储。联网时，FetchBridge 将它作为 Authorization 请求头发给你配置的 API 服务。
 
 单元测试覆盖了上述脱敏行为（`cargo test --lib --target x86_64-pc-windows-gnu`）。
 
 ## 快速开始
 
-1. 获取手环端 rpk：从 [Releases](https://github.com/LiYH2008/miband10pro-ai/releases) 下载（如暂未上传，按下方“构建”章节生成），再用 AstroBox 的第三方应用安装功能安装（也可用小米运动健康的调试安装入口）。请把手环端更新到 **1.1.8**；插件依赖 `hs_ping` 握手，旧手环包不会应答。
-2. 获取插件 `.abp`：从 Releases 下载或按“构建”章节生成，然后在 AstroBox → 插件 → 从本地安装，覆盖旧版后重启插件。
-3. 在 AstroBox 插件市场安装并启用 **FetchBridge** 网桥，并在它里面把应用包名 `com.liyh.aichat` 设为「监听」（手环固件没有 `system.fetch`，联网必须由电脑侧转发）。
-4. 打开插件，填写端点与密钥，点「推送到手环」；会先经历 1～3 秒“建立互通通道”，手环端回应后自动推送并显示成功。
-5. 也可以完全跳过插件，直接在手环的「设置」里手动填写同样的内容。
+1. 安装手环端 **1.1.10** 的 RPK 和腕上AI伴侣 **1.1.6** 的 ABP。可按下方「构建」章节生成安装包。
+2. 使用 **AstroBox v2.3.0 或更新版本**连接手环，并启用腕上AI伴侣与 FetchBridge。已有监听可以继续使用，首次联网超时时请在 FetchBridge 内添加 `com.liyh.aichat`。
+3. 在伴侣里填写接口信息并点「推送到手环」，也可以直接在手环设置里填写。用手环上的「测试连接」确认联网。
 
 ## Base URL 规则
 
@@ -121,7 +126,7 @@ AstroBox 插件（`腕上AI伴侣`）
 cd band-app
 npm install
 npm run build      # 调试包，自签 debug 证书
-npm run release    # 发布包：dist/com.liyh.aichat.release.1.1.8.rpk
+npm run release    # 发布包：dist/com.liyh.aichat.release.1.1.10.rpk
 ```
 
 依赖 `aiot-toolkit` 2.0.5 与 `@aiot-toolkit/jsc`。仓库不包含任何签名私钥；`band-app/sign/` 已被 `.gitignore` 排除，构建发布包前请按 AIoT 文档配置自己的证书（或使用调试签名）。
@@ -160,9 +165,9 @@ cargo test --target x86_64-pc-windows-msvc
 
 ## 联网说明（重要，请先读）
 
-小米手环 10 Pro 的 Vela 固件没有实现 `system.fetch`，快应用自己发不出 HTTP 请求。AstroBox 的 Rust/WIT 插件接口里没有通用 HTTP 客户端（只有 `http-server`、`websocket`、`interconnect`），但它的 **JS 插件 SDK** 提供了 `AstroBox.network.fetch`——市面上「网桥 FetchBridge」正是用 JS 插件实现的转发器。
+小米手环 10 Pro 的 Vela 固件没有实现 `system.fetch`。联网由 FetchBridge 转发，腕上AI伴侣只处理配置消息。AstroBox 宿主支持向多个插件分发同一包名的消息时，可同时使用两者。
 
-所以本项目采用方案一：手环端直接适配 **FetchBridge**，协议对齐其开源实现 `leset0ng/interconn-fetch`（手环端 `interconn-fetch-vela` + 插件端 `interconn-fetch-astrobox`）：
+FetchBridge 收到请求时可补齐自身列表条目。首次安装后，如果 AstroBox 宿主还没有为 FetchBridge 登记监听，需在 FetchBridge 里添加一次。联网协议如下：
 
 1. 首次通信需要 `__hs__` 握手：插件发 `{tag:"__hs__",count:0}`，手环回复 `count+1`，直到 `count>=2` 停止。`link.js` 已统一处理，业务层无感。
 2. 请求：
@@ -184,7 +189,7 @@ cargo test --target x86_64-pc-windows-msvc
 ## 已知限制
 
 - 插件宿主没有 storage 接口，插件不保存配置；重开后点「读取手环配置」回填。
-- 配置插件与 FetchBridge 都会向同一包名注册互联监听。若你的 AstroBox 版本是「后注册者独占」，推送配置前可暂时关闭 FetchBridge 对该应用的监听，推送完成后再打开。
+- 对同包名只允许一个监听者的 AstroBox 版本无法同时向两个插件投递消息。要让配置同步和联网共存，请使用支持向多个监听者分发消息的版本。
 - 手环端词库为离线生成（`tools/gen_pinyin_dict.mjs`），新增词需要重新生成。
 - 自签证书只适合测试；正式安装请用小米开发者证书重新签名。仓库不包含签名私钥。
 - 本项目仅供学习与测试，接口费用、数据与合规责任由使用者自负。

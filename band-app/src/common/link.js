@@ -1,10 +1,3 @@
-/**
- * 互联通道单例（兼容 AstroBox interconn 协议）。
- *
- * AstroBox 侧（FetchBridge / 自定义插件）按 `{ tag, ...payload }` 分发消息；
- * 双方首次通信前要做一次 `__hs__` 握手，否则插件侧的 send 会一直等握手。
- * 本文件统一负责握手、消息规范化与发送，业务层只关心 payload。
- */
 import interconnect from '@system.interconnect';
 
 let conn = null;
@@ -14,7 +7,7 @@ function normalize(raw) {
   if (raw && typeof raw.data === 'string') {
     try {
       return JSON.parse(raw.data);
-    } catch (e) {
+    } catch {
       return null;
     }
   }
@@ -29,7 +22,7 @@ function replyHandshake(count) {
   if (!c) return;
   try {
     c.send({ data: { tag: '__hs__', count: count + 1 } });
-  } catch (e) {}
+  } catch {}
 }
 
 function dispatch(raw) {
@@ -42,11 +35,11 @@ function dispatch(raw) {
   for (const fn of handlers) {
     try {
       fn(msg);
-    } catch (e) {}
+    } catch {}
   }
 }
 
-export function ensureLink() {
+function ensureLink() {
   if (conn) return conn;
   try {
     conn = interconnect.instance();
@@ -56,7 +49,7 @@ export function ensureLink() {
       conn = null;
     };
     conn.onerror = () => {};
-  } catch (e) {
+  } catch {
     conn = null;
   }
   return conn;
@@ -71,7 +64,6 @@ export function subscribe(fn) {
   };
 }
 
-/** 发送一条消息；payload 必须是对象，由宿主序列化成 JSON。 */
 export function send(msg) {
   return new Promise((resolve, reject) => {
     const c = ensureLink();
@@ -102,11 +94,7 @@ export function send(msg) {
       reject(e);
       return;
     }
-    // 部分固件不回调 success/fail，兜底避免异步流程卡死
+
     setTimeout(ok, 400);
   });
-}
-
-export function linkReady() {
-  return !!ensureLink();
 }

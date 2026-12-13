@@ -1,40 +1,40 @@
-/**
- * OpenAI 兼容接口调用（chat/completions 与 Responses 两种端点）。
- *
- * Base URL 规则：用户只填站点地址（如 https://api.openai.com），
- * 程序自动补 /v1；若已包含 /v1、/v1beta 等版本段则原样使用。
- * 也允许误粘贴完整端点地址（/v1/chat/completions），会自动剥掉。
- */
 import { request } from './net.js';
 
 const CONTEXT_MESSAGE_LIMIT = 10;
 const OUTPUT_TOKEN_LIMIT = 1000;
 
-export function normalizeBaseUrl(input) {
+function normalizeBaseUrl(input) {
   let u = String(input || '').trim();
   if (!u) return '';
   if (!/^https?:\/\//i.test(u)) u = `https://${u}`;
   u = u.replace(/\/+$/, '');
-  // 误填完整端点时，先剥掉端点路径
+
   u = u.replace(/\/(chat\/completions|completions|responses)$/i, '');
-  // 已经有版本段（/v1、/v1beta、/api/v3 等）就保留
+
   if (!/\/v\d+[a-z]*$/i.test(u) && !/\/v\d+\//i.test(u)) {
     u += '/v1';
   }
   return u;
 }
 
-export function endpointPath(endpoint) {
+function endpointPath(endpoint) {
   return endpoint === 'responses' ? '/responses' : '/chat/completions';
 }
 
-export function buildRequest(settings, messages) {
+function missingConfig(settings) {
+  const missing = [];
+  if (!String(settings.baseUrl || '').trim()) missing.push('Base URL');
+  if (!String(settings.apiKey || '').trim()) missing.push('API Key');
+  if (!String(settings.model || '').trim()) missing.push('模型名称');
+  return missing;
+}
+
+function buildRequest(settings, messages) {
+  const missing = missingConfig(settings);
+  if (missing.length) throw new Error(`请先在设置里填写 ${missing[0]}`);
   const base = normalizeBaseUrl(settings.baseUrl);
-  if (!base) throw new Error('请先在设置里填写 Base URL');
   const key = String(settings.apiKey || '').trim();
-  if (!key) throw new Error('请先在设置里填写 API Key');
   const model = String(settings.model || '').trim();
-  if (!model) throw new Error('请先在设置里填写模型名称');
 
   const url = base + endpointPath(settings.endpoint);
   const headers = {
@@ -83,7 +83,7 @@ function messageFromError(status, body) {
       j.message ||
       (typeof j.error === 'string' ? j.error : '');
     if (msg) return `接口返回 ${status}：${msg}`;
-  } catch (e) {}
+  } catch {}
   return `接口返回 ${status}：${String(body || '').slice(0, 160)}`;
 }
 
@@ -121,39 +121,73 @@ function textFromResponsesJson(j) {
   return '';
 }
 
-/**
- * 发送一次对话请求，返回助手回复文本。
- * @param {object} settings
- * @param {Array<{role:string, content:string}>} messages 含本轮用户消息
- */
-export async function chat(settings, messages) {
-  const req = buildRequest(settings, messages);
-  const res = await request({
-    url: req.url,
-    method: 'POST',
-    headers: req.headers,
-    body: req.body,
-  });
-
+function readReply(res, endpoint) {
   if (res.status >= 400) throw new Error(messageFromError(res.status, res.body));
 
   let json;
   try {
     json = JSON.parse(res.body);
-  } catch (e) {
+  } catch {
     throw new Error(`返回内容不是 JSON：${String(res.body || '').slice(0, 120)}`);
   }
   if (json.error) throw new Error(messageFromError(res.status, res.body));
 
   const text =
-    settings.endpoint === 'responses' ? textFromResponsesJson(json) : textFromChatJson(json);
+    endpoint === 'responses' ? textFromResponsesJson(json) : textFromChatJson(json);
   if (!text || !text.trim()) {
     throw new Error('接口没有返回文本内容，请检查模型名称或端点类型');
   }
   return text.trim();
 }
 
-export async function testConnection(settings) {
-  const reply = await chat(settings, [{ role: 'user', content: '只回复两个字：正常' }]);
-  return reply.slice(0, 60);
+export async function chat(settings, messages) {
+  const req = buildRequest(settings, messages);
+  const res = await request({ ...req, method: 'POST' });
+  return readReply(res, settings.endpoint);
+}
+
+export async function testConnection(settings, report) {
+  const missing = missingConfig(settings);
+  if (missing.length) {
+    report({ config: '缺少配置', detail: `请填写：${missing.join('、')}` });
+    return;
+  }
+
+  const req = buildRequest(settings, [{ role: 'user', content: '只回复两个字：正常' }]);
+  report({ config: '通过', bridge: '等待回应…' });
+  let response;
+  try {
+    response = await request({ ...req, method: 'POST', diagnostic: true });
+  } catch (error) {
+    if (error.code === 'no_response') {
+      report({
+        bridge: '90 秒内未收到回应',
+        detail: '请检查 AstroBox 连接和 FetchBridge 监听。首次使用时，可在 FetchBridge 里添加腕上AI。',
+      });
+    } else if (error.code === 'bridge_error') {
+      report({ bridge: '已回应，转发失败', detail: '请检查电脑网络、Base URL 和接口回复大小。' });
+    } else {
+      report({ bridge: '互联发送失败', detail: '请重新连接手环和 AstroBox，再试一次。' });
+    }
+    return;
+  }
+
+  if (response.status === 401) {
+    report({ bridge: '已回应', api: '401 鉴权失败', detail: '请确认 API Key 有效，且与 Base URL 对应。' });
+    return;
+  }
+  if (response.status >= 400) {
+    report({
+      bridge: '已回应',
+      api: `返回 HTTP ${response.status}`,
+      detail: '请检查接口地址、端点类型、模型名称或服务商状态。',
+    });
+    return;
+  }
+  try {
+    readReply(response, settings.endpoint);
+    report({ bridge: '已回应', api: '连接成功', detail: '接口已返回有效文本。' });
+  } catch {
+    report({ bridge: '已回应', api: '回复无法读取', detail: '请检查端点类型和模型是否返回文本。' });
+  }
 }

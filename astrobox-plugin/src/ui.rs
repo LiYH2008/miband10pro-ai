@@ -1,6 +1,7 @@
 //! AstroBox 插件界面：MD3 深色风格，负责填写并推送 AI 配置。
 
 use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 use crate::astrobox::psys_host_v4::{clipboard, device, interconnect, register, thirdpartyapp, timer, ui};
 use crate::protocol::{self, AiConfig, BandEvent, BAND_PKG_NAME, BAND_ROUTE};
@@ -27,8 +28,8 @@ struct PluginState {
     hs_session: String,
     /// 已经发出的握手 ping 次数
     hs_tries: u32,
-    /// 本次会话是否已成功注册互联
-    hs_registered: bool,
+    listener_addr: Option<String>,
+    last_app_hello: Option<(String, Instant)>,
 }
 
 static STATE: OnceLock<Mutex<PluginState>> = OnceLock::new();
@@ -47,7 +48,8 @@ fn state() -> &'static Mutex<PluginState> {
             pending_op: None,
             hs_session: String::new(),
             hs_tries: 0,
-            hs_registered: false,
+            listener_addr: None,
+            last_app_hello: None,
         })
     })
 }
@@ -78,6 +80,8 @@ pub async fn refresh_connection() {
         {
             let mut st = lock_state();
             st.device_addr = None;
+            st.listener_addr = None;
+            st.last_app_hello = None;
             st.device_name.clear();
             st.app_installed = false;
             st.app_version_name.clear();
@@ -115,9 +119,14 @@ async fn ensure_band_app_ready() -> Result<String, String> {
         .find(|a| a.package_name == BAND_PKG_NAME)
         .ok_or_else(|| "手环尚未安装「腕上AI」快应用（.rpk）".to_string())?;
 
-    thirdpartyapp::launch_qa(dev.addr.clone(), app, BAND_ROUTE.to_string())
-        .await
-        .map_err(|e| format!("拉起手环「腕上AI」失败: {e}"))?;
+    let app_is_active = lock_state().last_app_hello.as_ref().is_some_and(|(addr, seen_at)| {
+        addr == &dev.addr && seen_at.elapsed() < Duration::from_secs(7)
+    });
+    if !app_is_active {
+        thirdpartyapp::launch_qa(dev.addr.clone(), app, BAND_ROUTE.to_string())
+            .await
+            .map_err(|e| format!("拉起手环「腕上AI」失败: {e}"))?;
+    }
 
     {
         let mut st = lock_state();
@@ -262,10 +271,9 @@ fn begin_handshake(addr: String, op: &str) {
         st.pending_op = Some(op.to_string());
         st.hs_session = new_session();
         st.hs_tries = 0;
-        st.hs_registered = false;
         st.awaiting_ack = false;
     }
-    set_status(StatusTone::Info, "已拉起手环应用，正在建立互通通道…");
+    set_status(StatusTone::Info, "正在连接手环应用，准备同步配置…");
     timer::set_timeout(900, "hs_tick");
 }
 
@@ -282,12 +290,9 @@ async fn hs_tick() {
             (String::new(), String::new(), 0, false)
         } else {
             st.hs_tries += 1;
-            (
-                st.device_addr.clone().unwrap_or_default(),
-                st.hs_session.clone(),
-                st.hs_tries,
-                st.hs_registered,
-            )
+            let addr = st.device_addr.clone().unwrap_or_default();
+            let registered = st.listener_addr.as_deref() == Some(addr.as_str());
+            (addr, st.hs_session.clone(), st.hs_tries, registered)
         }
     };
 
@@ -304,10 +309,10 @@ async fn hs_tick() {
         return;
     }
 
-    if !registered || tries == 1 || tries % 5 == 1 {
+    if !registered {
         match register::register_interconnect_recv(addr.clone(), BAND_PKG_NAME.to_string()).await {
             Ok(_) => {
-                lock_state().hs_registered = true;
+                lock_state().listener_addr = Some(addr.clone());
             }
             Err(e) => {
                 if tries == 1 {
@@ -482,11 +487,10 @@ pub async fn handle_timer_event(payload: &str) {
 }
 
 pub async fn handle_interconnect_message(payload: &str) {
-    // 只记录类型与长度，绝不打印报文原文（其中可能带 apiKey）。
-    eprintln!("[腕上AI] interconnect recv: {}", protocol::summarize_event_for_log(payload));
     let Some(ev) = protocol::decode_band_event(payload) else {
         return;
     };
+    eprintln!("[腕上AI] interconnect recv: {}", protocol::summarize_event_for_log(payload));
     match ev {
         BandEvent::Config(cfg) => {
             {
@@ -530,6 +534,11 @@ pub async fn handle_interconnect_message(payload: &str) {
         BandEvent::AppHello { version_name, version_code } => {
             {
                 let mut st = lock_state();
+                if let Ok(envelope) = serde_json::from_str::<serde_json::Value>(payload) {
+                    if let Some(addr) = envelope["addr"].as_str() {
+                        st.last_app_hello = Some((addr.to_owned(), Instant::now()));
+                    }
+                }
                 let current = st.app_version_name.clone();
                 st.app_version_name = if !version_name.is_empty() {
                     version_name
@@ -883,7 +892,7 @@ fn redraw() {
             md3_card()
                 .child(md3_text("说明", 15, "#E6E1E5"))
                 .child(md3_text(
-                    "· 推送会覆盖手环上的端点、Base URL、API Key、模型与系统提示词。\n· 插件本身不保存配置，重新打开后点「读取手环配置」即可回填。\n· 手环联网需在 AstroBox 中启用 FetchBridge 网桥；本插件只负责配置，不代理网络请求。",
+                    "· 推送会覆盖手环上的接口配置。\n· 重新打开本插件后，可点「读取手环配置」回填。\n· 腕上AI伴侣负责同步配置，手环通过 FetchBridge 联网。",
                     12,
                     "#938F99",
                 ))
