@@ -23,23 +23,21 @@
   "links": [],
   "downloads": {
     "xmb10p": {
-      "version": "1.1.8",
-      "file_name": "downloads/com.liyh.aichat.release.1.1.8.rpk",
-      "versionCode": 11008
+      "version": "1.1.10",
+      "file_name": "downloads/com.liyh.aichat.release.1.1.10.rpk",
+      "versionCode": 11010
     }
   },
   "ext": {
     "bundledResources": {
-      "required": [
-        {
-          "type": "plugin",
-          "id": "腕上AI伴侣"
-        }
-      ],
       "recommended": [
         {
           "type": "plugin",
           "id": "网桥 FetchBridge"
+        },
+        {
+          "type": "plugin",
+          "id": "腕上AI伴侣"
         }
       ]
     }
