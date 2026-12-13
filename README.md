@@ -9,7 +9,7 @@
 - 手环端：`band-app/` → `com.liyh.aichat.release.1.1.10.rpk`
 - 电脑端：`astrobox-plugin/` → `腕上AI伴侣.abp`
 - 版本：手环 1.1.10 / 插件 1.1.7　作者：LiYH
-- 测试状态：1.1.8 已通过电脑端回归测试，并经小米手环 10 Pro 实机测试。新版组合待实机验证。
+- 测试状态：1.1.8 已通过电脑端回归测试，并经小米手环 10 Pro 实机测试。
 - 仓库：<https://github.com/LiYH2008/miband10pro-ai>
 - 许可证：GNU Affero General Public License v3.0（AGPL-3.0）
 
