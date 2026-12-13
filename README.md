@@ -7,7 +7,7 @@
 - 手环端：`band-app/` → `com.liyh.aichat.release.1.1.8.rpk`
 - 电脑端：`astrobox-plugin/` → `腕上AI伴侣.abp`
 - 版本：手环 1.1.8 / 插件 1.1.4　作者：LiYH
-- 测试状态：1.1.7 已在小米手环 10 Pro 上通过实机测试。1.1.8 已通过电脑端回归测试。
+- 测试状态：1.1.8 已通过电脑端回归测试，并经小米手环 10 Pro 实机测试。
 - 仓库：<https://github.com/LiYH2008/miband10pro-ai>
 - 许可证：GNU Affero General Public License v3.0（AGPL-3.0）
 
@@ -17,7 +17,7 @@
 - 保留逐字显示，减少动画期间的布局计算和重复刷新。
 - 中文输入最多保留 15 个候选，每页 3 个。候选栏改为点击翻页，减少按键和切换键盘页时的重复工作。
 - 两种接口的输出预算均提升至 1,000 token。用户输入沿用原有长度限制。
-- 电脑端已模拟验证 18 轮对话、重新打开聊天页，以及中英文各 1,000 token 的回复经网桥代码完整传递。蓝牙和手环固件端待实机验证。
+- 电脑端已模拟验证 18 轮对话、重新打开聊天页，以及中英文各 1,000 token 的回复经网桥代码完整传递。此版本也已完成小米手环 10 Pro 实机测试。
 
 
 ## 1.1.7 界面完全重构（HyperOS 风格）
@@ -206,7 +206,7 @@ cargo test --target x86_64-pc-windows-msvc
 
 ## 反馈与贡献
 
-1.1.7 已通过实机测试。遇到问题请到 [Issues](https://github.com/LiYH2008/miband10pro-ai/issues) 提交，附上：
+1.1.8 已完成实机测试。遇到问题请到 [Issues](https://github.com/LiYH2008/miband10pro-ai/issues) 提交，附上：
 
 - 手环型号、手环端版本、插件版本
 - 复现步骤与报错文案
