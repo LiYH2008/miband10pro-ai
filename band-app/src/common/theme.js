@@ -1,5 +1,5 @@
-export const APP_VERSION = '1.1.10';
-export const APP_VERSION_CODE = 11010;
+export const APP_VERSION = '1.1.12';
+export const APP_VERSION_CODE = 11012;
 export const APP_AUTHOR = 'LiYH';
 
 export function getClockText() {

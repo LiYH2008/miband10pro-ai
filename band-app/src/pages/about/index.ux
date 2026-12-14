@@ -25,7 +25,7 @@
         <div class="divider"></div>
         <div class="row">
           <text class="k">联网方式</text>
-          <text class="v">AstroBox 互联网桥</text>
+          <text class="v">自动选择</text>
         </div>
       </div>
 
@@ -37,7 +37,7 @@
 
       <div class="card">
         <text class="h">使用提示</text>
-        <text class="p">· 使用腕上AI伴侣同步配置，使用 FetchBridge 联网。</text>
+        <text class="p">· 9 Pro 优先原生直连，其他机型使用 FetchBridge。</text>
         <text class="p">· Base URL 只填站点地址，程序会自动补 /v1。</text>
         <text class="p">· 长文本输入建议用 AstroBox 插件推送配置，手环小键盘更适合短句。</text>
       </div>

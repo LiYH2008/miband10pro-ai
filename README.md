@@ -1,17 +1,29 @@
-# 腕上AI · 小米手环 10 Pro AI 聊天
+# 腕上AI · 小米手环 9 Pro / 10 Pro AI 聊天
 
 [![通过 AstroBox 获取](https://astrobox.online/goab/zhcn/gray.svg)](https://abox.run/open?source=resv2&id=com.liyh.aichat&provider=OfficialV2) 「快应用」
 
 [![通过 AstroBox 获取](https://astrobox.online/goab/zhcn/white.svg)](https://abox.run/open?source=plugin&name=%E8%85%95%E4%B8%8AAI%E4%BC%B4%E4%BE%A3) 「插件」
 
-一个给小米手环 10 Pro（Vela 快应用）用的 AI 聊天应用，外加一个 AstroBox 插件（都在同一仓库内），用来在电脑上把接口配置一键推到手表。
+腕上AI 是适用于小米手环 9 Pro 和 10 Pro 的 Vela 快应用。可用 AstroBox 插件「腕上AI伴侣」从电脑同步接口配置。
 
-- 手环端：`band-app/` → `com.liyh.aichat.release.1.1.10.rpk`
-- 电脑端：`astrobox-plugin/` → `腕上AI伴侣.abp`
-- 版本：手环 1.1.10 / 插件 1.1.7　作者：LiYH
-- 测试状态：1.1.8 已通过电脑端回归测试，并经小米手环 10 Pro 实机测试。
+- [下载 v1.1.11 快应用和伴侣 1.1.7](https://github.com/LiYH2008/miband10pro-ai/releases/tag/v1.1.11)　作者：LiYH
 - 仓库：<https://github.com/LiYH2008/miband10pro-ai>
 - 许可证：GNU Affero General Public License v3.0（AGPL-3.0）
+
+## v1.1.11 · 小米手环 9 Pro 和 10 Pro 联网与诊断
+
+小米手环 9 Pro 和 10 Pro 均已通过实机测试，两款机型都能正常识别。
+
+- 9 Pro 优先使用原生 Fetch。首次访问接口时先发送不带 API Key 的 GET 探测请求。原生接口缺失、HTTPS 探测失败或 5 秒内无响应时，自动改用 FetchBridge。
+- 10 Pro 继续通过 FetchBridge 联网。无法识别机型时显示「未知设备」，也走网桥。
+- 打开「设置 → 测试连接」，依次查看机型、配置、联网方式和 API 结果。缺少配置时也能查看机型。聊天后可在「联网诊断」查看最近一次请求的路径和状态。
+- 降低重复计费风险。正式请求发出后，原生请求超时或报错不会再切换网桥重发，网桥发送确认丢失时也不会自动重发。请核对服务端记录后再决定是否重试。
+- Chat Completions 和 Responses 两种接口共通过 18 项电脑模拟测试，每次测试服务端只收到一次 POST。
+
+### 安装包
+
+- 快应用 `com.liyh.aichat.release.1.1.11.rpk` 沿用实测通过的本地签名包，仅修改文件名。GitHub 发布版本为 v1.1.11，安装后显示 1.1.12（11012）。已安装该测试包的用户无需重装。
+- 腕上AI伴侣 `liyh-ai-companion-1.1.7.abp` 仅负责配置同步，已修复逐字输入时输入框失焦的问题。使用网桥时请另行启用 FetchBridge。两个插件同时监听需要 AstroBox v2.3.0 或以上版本。
 
 ## 伴侣 1.1.7 修复输入失焦
 
@@ -20,7 +32,7 @@
 
 ## 1.1.10 / 伴侣 1.1.6 连接诊断与监听共存
 
-- 腕上AI伴侣负责配置同步，FetchBridge 负责所有 AI 请求。
+- 腕上AI伴侣负责配置同步，该版本的 AI 请求全部由 FetchBridge 转发。
 - 伴侣在同一设备连接期间复用已登记的监听，检测到手环应用仍在运行时会复用现有页面。
 - 设置页的「测试连接」区分缺少配置、网桥无回应、API 鉴权失败和连接成功。
 - **监听共存要求 AstroBox v2.3.0 或更新版本。** 满足此要求时，可保持两个插件同时启用，在同步配置前后无需切换监听。
@@ -102,14 +114,14 @@ AstroBox 插件（`腕上AI伴侣`）
 - 解析失败时只记录 `unparsed <长度>`，同样不输出原文。
 - 通用脱敏函数 `protocol::redact_secrets` 会掩码 `apiKey` / `token` / `secret` / `password` 等键，并把 `sk-...`、`Bearer ...` 形状的密钥替换成占位符，含 `payloadText` 二次编码的情况。
 - API Key 的「当前值」提示行只显示首尾片段，不显示完整密钥。
-- API Key 保存在手环本地存储。联网时，FetchBridge 将它作为 Authorization 请求头发给你配置的 API 服务。
+- API Key 保存在手环本地存储。联网时，原生 Fetch 或 FetchBridge 将它作为 Authorization 请求头发给你配置的 API 服务。
 
 单元测试覆盖了上述脱敏行为（`cargo test --lib --target x86_64-pc-windows-gnu`）。
 
 ## 快速开始
 
-1. 安装手环端 **1.1.10** 的 RPK 和腕上AI伴侣 **1.1.7** 的 ABP。可从 [Releases](https://github.com/LiYH2008/miband10pro-ai/releases) 下载，也可按下方「构建」章节生成安装包。
-2. 使用 **AstroBox v2.3.0 或更新版本**连接手环，并启用腕上AI伴侣与 FetchBridge。已有监听可以继续使用，首次联网超时时请在 FetchBridge 内添加 `com.liyh.aichat`。
+1. 安装手环端 **v1.1.11** 的 RPK 和腕上AI伴侣 **1.1.7** 的 ABP。可从 [Releases](https://github.com/LiYH2008/miband10pro-ai/releases) 下载，也可按下方「构建」章节生成安装包。
+2. 使用 **AstroBox v2.3.0 或更新版本**连接手环，按需启用腕上AI伴侣。10 Pro 和需要回退网桥的 9 Pro 还需启用 FetchBridge。已有监听可以继续使用，首次联网超时时请在 FetchBridge 内添加 `com.liyh.aichat`。
 3. 在伴侣里填写接口信息并点「推送到手环」，也可以直接在手环设置里填写。用手环上的「测试连接」确认联网。
 
 ## Base URL 规则
@@ -131,7 +143,7 @@ AstroBox 插件（`腕上AI伴侣`）
 cd band-app
 npm install
 npm run build      # 调试包，自签 debug 证书
-npm run release    # 发布包：dist/com.liyh.aichat.release.1.1.10.rpk
+npm run release    # 发布包：dist/com.liyh.aichat.release.1.1.12.rpk
 ```
 
 依赖 `aiot-toolkit` 2.0.5 与 `@aiot-toolkit/jsc`。仓库不包含任何签名私钥；`band-app/sign/` 已被 `.gitignore` 排除，构建发布包前请按 AIoT 文档配置自己的证书（或使用调试签名）。
@@ -170,7 +182,7 @@ cargo test --target x86_64-pc-windows-msvc
 
 ## 联网说明（重要，请先读）
 
-小米手环 10 Pro 的 Vela 固件没有实现 `system.fetch`。联网由 FetchBridge 转发，腕上AI伴侣只处理配置消息。AstroBox 宿主支持向多个插件分发同一包名的消息时，可同时使用两者。
+9 Pro 优先原生直连，10 Pro 和未识别机型使用 FetchBridge。腕上AI伴侣只处理配置消息。以下协议仅适用于网桥路径。
 
 FetchBridge 收到请求时可补齐自身列表条目。首次安装后，如果 AstroBox 宿主还没有为 FetchBridge 登记监听，需在 FetchBridge 里添加一次。联网协议如下：
 
@@ -189,7 +201,7 @@ FetchBridge 收到请求时可补齐自身列表条目。首次安装后，如�
 
 `net.js` 解析时同时兼容 `status` / `statusCode` / `data.body` 等别名，方便换用其它网桥。
 
-**1.1.7 实机测试已通过**。已在小米手环 10 Pro 上完成 FetchBridge 联网端到端测试，握手、请求转发和响应接收均正常。若遇到请求超时，请先确认 FetchBridge 已监听 `com.liyh.aichat`，再查看聊天页或设置页「网桥诊断」中的请求 ID、状态码与响应片段。
+**1.1.7 实机测试已通过**。已在小米手环 10 Pro 上完成 FetchBridge 联网端到端测试，握手、请求转发和响应接收均正常。若遇到请求超时，请先确认 FetchBridge 已监听 `com.liyh.aichat`，再查看设置页「联网诊断」中的请求 ID、状态码与响应片段。
 
 ## 已知限制
 
@@ -213,12 +225,12 @@ FetchBridge 收到请求时可补齐自身列表条目。首次安装后，如�
 
 - [AstroBox](https://github.com/AstralSightStudios/AstroBox-Repo)：跨平台穿戴设备工具箱，提供设备连接、快应用安装与插件运行时。
 - [AstroBox 官方插件源](https://github.com/AstralSightStudios/AstroBox-NG-Plugin-Repo)：插件的分发与审核。
-- [MiWear InterconnectFetch（FetchBridge 网桥）](https://github.com/AstralSightStudios/AstroBox-NG-Plugin-MiWear-InterconnectFetch)：手环固件没有 `system.fetch`，联网请求由它转发。
+- [MiWear InterconnectFetch（FetchBridge 网桥）](https://github.com/AstralSightStudios/AstroBox-NG-Plugin-MiWear-InterconnectFetch)：为 10 Pro 和无法原生直连的 9 Pro 转发请求。
 - [无源流沙](https://www.bandbbs.cn/threads/14585)：小米手环开源界面规范与设计素材，1.1.7 界面重构参考其开源界面。
 
 ## 反馈与贡献
 
-1.1.8 已完成实机测试。遇到问题请到 [Issues](https://github.com/LiYH2008/miband10pro-ai/issues) 提交，附上：
+遇到问题请到 [Issues](https://github.com/LiYH2008/miband10pro-ai/issues) 提交，附上：
 
 - 手环型号、手环端版本、插件版本
 - 复现步骤与报错文案

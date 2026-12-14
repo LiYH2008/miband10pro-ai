@@ -159,7 +159,11 @@ export async function testConnection(settings, report) {
   try {
     response = await request({ ...req, method: 'POST', diagnostic: true });
   } catch (error) {
-    if (error.code === 'no_response') {
+    if (error.code === 'native_timeout' || error.code === 'native_failed') {
+      report({ bridge: error.code === 'native_timeout' ? '原生直连超时' : '原生直连异常', detail: '请求可能已送达，请确认后手动重试。' });
+    } else if (error.code === 'send_failed') {
+      report({ bridge: '网桥发送状态未确认', detail: '请求可能已送达，请检查 AstroBox 连接后手动重试。' });
+    } else if (error.code === 'no_response') {
       report({
         bridge: '90 秒内未收到回应',
         detail: '请检查 AstroBox 连接和 FetchBridge 监听。首次使用时，可在 FetchBridge 里添加腕上AI。',
@@ -173,12 +177,12 @@ export async function testConnection(settings, report) {
   }
 
   if (response.status === 401) {
-    report({ bridge: '已回应', api: '401 鉴权失败', detail: '请确认 API Key 有效，且与 Base URL 对应。' });
+    report({ bridge: response.route, api: '401 鉴权失败', detail: '请确认 API Key 有效，且与 Base URL 对应。' });
     return;
   }
   if (response.status >= 400) {
     report({
-      bridge: '已回应',
+      bridge: response.route,
       api: `返回 HTTP ${response.status}`,
       detail: '请检查接口地址、端点类型、模型名称或服务商状态。',
     });
@@ -186,8 +190,8 @@ export async function testConnection(settings, report) {
   }
   try {
     readReply(response, settings.endpoint);
-    report({ bridge: '已回应', api: '连接成功', detail: '接口已返回有效文本。' });
+    report({ bridge: response.route, api: '连接成功', detail: '接口已返回有效文本。' });
   } catch {
-    report({ bridge: '已回应', api: '回复无法读取', detail: '请检查端点类型和模型是否返回文本。' });
+    report({ bridge: response.route, api: '回复无法读取', detail: '请检查端点类型和模型是否返回文本。' });
   }
 }

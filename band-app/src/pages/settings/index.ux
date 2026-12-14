@@ -61,10 +61,11 @@
             <text class="action-pill-t">{{ testLabel }}</text>
           </div>
         </div>
-        <div class="test-box" if="{{ testProgress.config }}">
-          <text class="test-step">1. 配置 · {{ testProgress.config }}</text>
-          <text class="test-step">2. 网桥 · {{ testProgress.bridge }}</text>
-          <text class="test-step">3. API · {{ testProgress.api }}</text>
+        <div class="test-box" if="{{ testProgress.model }}">
+          <text class="test-step">1. 机型 · {{ testProgress.model }}</text>
+          <text class="test-step">2. 配置 · {{ testProgress.config }}</text>
+          <text class="test-step">3. 联网 · {{ testProgress.bridge }}</text>
+          <text class="test-step">4. API · {{ testProgress.api }}</text>
           <text class="row-desc" if="{{ testProgress.detail }}">{{ testProgress.detail }}</text>
         </div>
       </div>
@@ -80,11 +81,11 @@
       <div class="section-label"><text class="section-t">诊断与关于</text></div>
 
       <div class="card">
-        <text class="row-t">网桥诊断</text>
+        <text class="row-t">联网诊断</text>
         <div class="diag-box">
           <text class="diag-t">{{ diag }}</text>
         </div>
-        <text class="row-desc">请保持 AstroBox 连接并启用 FetchBridge。</text>
+        <text class="row-desc">9 Pro 优先直连。使用网桥时请连接 AstroBox 并启用 FetchBridge。</text>
       </div>
 
       <div class="card" @click="goAbout">
@@ -114,7 +115,7 @@
 import router from '@system.router';
 import { loadSettings, saveSettings, clearChat } from '../../common/config.js';
 import { testConnection } from '../../common/llm.js';
-import { getLastExchange } from '../../common/net.js';
+import { getBandModel, getLastExchange } from '../../common/net.js';
 import { beginEdit, consumeEdit } from '../../common/editor.js';
 import { getClockText } from '../../common/theme.js';
 
@@ -124,7 +125,7 @@ export default {
     keyMask: '',
     promptPreview: '',
     testLabel: '发起测试',
-    testProgress: { config: '', bridge: '未测试', api: '未测试', detail: '' },
+    testProgress: { model: '', config: '未测试', bridge: '未测试', api: '未测试', detail: '' },
     clearLabel: '清除 ›',
     confirmClear: false,
     diag: '',
@@ -199,7 +200,7 @@ export default {
   resetConnectionTest() {
     this.testRunId += 1;
     this.testLabel = '发起测试';
-    this.testProgress = { config: '', bridge: '未测试', api: '未测试', detail: '' };
+    this.testProgress = { model: '', config: '未测试', bridge: '未测试', api: '未测试', detail: '' };
   },
 
   async runTest() {
@@ -209,6 +210,10 @@ export default {
     this.testLabel = '测试中…';
     this.diag = '本次测试尚未收到响应';
     try {
+      this.testProgress = { ...this.testProgress, model: '识别中…' };
+      const model = await getBandModel();
+      if (runId !== this.testRunId) return;
+      this.testProgress = { ...this.testProgress, model };
       await testConnection({ ...this.settings }, (progress) => {
         if (runId === this.testRunId) this.testProgress = { ...this.testProgress, ...progress };
       });
