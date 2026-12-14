@@ -3,7 +3,7 @@
     "id": "com.liyh.aichat",
     "restype": "quick_app",
     "name": "腕上AI",
-    "description": "适用于小米手环 9 Pro 和 10 Pro 的 AI 聊天应用，支持自定义 API，可通过腕上AI伴侣同步配置。9 Pro 优先原生直连，探测失败时切换至 FetchBridge。10 Pro 使用 FetchBridge。首次使用网桥若无响应，请在 FetchBridge 中添加腕上AI。",
+    "description": "一个给小米手环使用的 AI 聊天应用，支持自定义API接入；外加一个 AstroBox 插件，用来把接口配置通过Astrobox一键推到手表\n特别提醒：米环10Pro使用时 程序支持自动注册网桥监听 但是安装第一次需要手动注册",
     "preview": [
       "media/20261212005313_12.png",
       "media/20261212003625_7.png",
