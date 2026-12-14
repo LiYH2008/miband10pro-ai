@@ -22,7 +22,7 @@
 
 ### 安装包
 
-- 快应用 `com.liyh.aichat.release.1.1.11.rpk` 沿用实测通过的本地签名包，仅修改文件名。GitHub 发布版本为 v1.1.11，安装后显示 1.1.12（11012）。已安装该测试包的用户无需重装。
+- 快应用 `com.liyh.aichat.release.1.1.11.rpk` 使用本地发布签名重新构建，包内版本为 1.1.11（11011）。已安装版本码 11012 的测试用户无需降级，功能相同。
 - 腕上AI伴侣 `liyh-ai-companion-1.1.7.abp` 仅负责配置同步，已修复逐字输入时输入框失焦的问题。使用网桥时请另行启用 FetchBridge。两个插件同时监听需要 AstroBox v2.3.0 或以上版本。
 
 ## 伴侣 1.1.7 修复输入失焦
@@ -143,7 +143,7 @@ AstroBox 插件（`腕上AI伴侣`）
 cd band-app
 npm install
 npm run build      # 调试包，自签 debug 证书
-npm run release    # 发布包：dist/com.liyh.aichat.release.1.1.12.rpk
+npm run release    # 发布包：dist/com.liyh.aichat.release.1.1.11.rpk
 ```
 
 依赖 `aiot-toolkit` 2.0.5 与 `@aiot-toolkit/jsc`。仓库不包含任何签名私钥；`band-app/sign/` 已被 `.gitignore` 排除，构建发布包前请按 AIoT 文档配置自己的证书（或使用调试签名）。
