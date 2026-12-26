@@ -27,7 +27,7 @@
             <div class="model-dot"></div>
             <text class="model-pill-t">{{ modelLabel }}</text>
           </div>
-          <text class="empty-sub">点击下方输入栏开始对话</text>
+          <text class="empty-sub">点顶部切换对话，点下方提问</text>
         </div>
       </div>
 
@@ -69,9 +69,9 @@
     </scroll>
 
     <image class="top-mask" src="/common/ui/top_mask.png" />
-    <div class="header-mid">
+    <div class="header-mid" @click="openChats">
       <text class="clock-t">{{ clock }}</text>
-      <text class="title">腕上AI</text>
+      <text class="title">对话 {{ current }} ▾</text>
     </div>
     <image class="btn-tl" src="/common/ui/info.png" @click="goAbout" />
     <image class="btn-tr" src="/common/ui/more.png" @click="goSettings" />
@@ -79,7 +79,7 @@
     <image class="bottom-mask" src="/common/ui/bottom_mask.png" />
 
     <div class="retry-pill" if="{{ lastFailed }}" @click="retry">
-      <text class="retry-t">上一条发送失败 · 点此重试</text>
+      <text class="retry-t">发送失败 · 点此重发原文</text>
     </div>
 
     <div class="input-dock">
@@ -91,18 +91,52 @@
         <image class="send-icon" src="/common/ui/send.png" />
       </div>
     </div>
+
+    <div class="picker" if="{{ picking }}">
+      <text class="picker-title">切换对话</text>
+      <div class="{{ current === 1 ? 'chosen' : 'choice' }}" @click="switchChat(1)">
+        <text class="choice-text">对话 1</text>
+      </div>
+      <div class="{{ current === 2 ? 'chosen' : 'choice' }}" @click="switchChat(2)">
+        <text class="choice-text">对话 2</text>
+      </div>
+      <div class="{{ current === 3 ? 'chosen' : 'choice' }}" @click="switchChat(3)">
+        <text class="choice-text">对话 3</text>
+      </div>
+      <div class="clear-row" @click="clearCurrent">
+        <text class="clear-text">{{ clearLabel }}</text>
+      </div>
+      <div class="back-row" @click="closeChats"><text class="choice-text">返回</text></div>
+    </div>
   </div>
 </template>
 
 <script>
 import router from '@system.router';
-import { CHAT_HISTORY_LIMIT, loadSettings, loadChat, saveChat } from '../../common/config.js';
-import { chat } from '../../common/llm.js';
+import { CHAT_HISTORY_LIMIT, loadSettings, loadChat, saveChat, activeChat, selectChat } from '../../common/config.js';
+import { chat, CONTEXT_MESSAGE_LIMIT } from '../../common/llm.js';
 import { initPluginLink, announcePresence, stopPluginLinkHello } from '../../common/plugin_link.js';
 import { beginEdit, consumeEdit } from '../../common/editor.js';
 import { getClockText } from '../../common/theme.js';
 
 const VISIBLE_MESSAGE_LIMIT = 20;
+
+async function readSession(id) {
+  const rows = await loadChat(id);
+  const history = [];
+  let failed = '';
+  for (const row of rows) {
+    if (!row || !row.content) continue;
+    if (row.role === 'user' || row.role === 'failed') {
+      failed = row.content;
+    } else if (row.role === 'assistant') {
+      if (failed) history.push({ role: 'user', content: failed });
+      history.push(row);
+      failed = '';
+    }
+  }
+  return { history: history.slice(-CHAT_HISTORY_LIMIT), failed };
+}
 
 function textWidth(content) {
   const lines = String(content || '').split('\n');
@@ -124,6 +158,9 @@ function toMessage(role, content) {
 
 export default {
   data: {
+    current: 1,
+    picking: false,
+    clearLabel: '',
     messages: [],
     inputText: '',
     thinking: false,
@@ -140,7 +177,8 @@ export default {
   },
 
   onInit() {
-    this.chatHistory = [];
+    this.sessions = {};
+    this.busy = true;
     this.clock = getClockText();
     this.clockTimer = setInterval(() => {
       if (!this.destroyed) this.clock = getClockText();
@@ -151,7 +189,7 @@ export default {
       this.tipKind = 'ok';
       this.tip = '已接收电脑推送的配置';
     });
-    this.loadAll();
+    this.startChats();
   },
 
   async onShow() {
@@ -172,18 +210,102 @@ export default {
     if (this.clockTimer) clearInterval(this.clockTimer);
   },
 
-  async loadAll() {
-    const settings = await loadSettings();
-    this.settings = settings;
-    const history = await loadChat();
-    this.chatHistory = history
-      .filter((m) => m && m.content && (m.role === 'user' || m.role === 'assistant'))
-      .slice(-CHAT_HISTORY_LIMIT);
-    this.messages = this.chatHistory
-      .slice(-VISIBLE_MESSAGE_LIMIT)
-      .map((m) => toMessage(m.role, m.content));
-    this.checkConfig();
+  async startChats() {
+    const id = await activeChat();
+    await this.showChat(id);
+    this.busy = false;
+  },
+
+  openChats() {
+    if (this.busy) return;
+    this.confirmClear = false;
+    this.clearLabel = '清空对话 ' + this.current;
+    this.picking = true;
+  },
+
+  closeChats() {
+    if (!this.busy) this.picking = false;
+  },
+
+  async switchChat(value) {
+    if (this.busy) return;
+    const id = Number(value);
+    if (id === this.current) return this.closeChats();
+    this.busy = true;
+    if (await selectChat(id)) {
+      this.sessions[this.current].draft = this.inputText;
+      await this.showChat(id);
+      this.picking = false;
+    } else {
+      this.clearLabel = '切换失败，请重试';
+      this.confirmClear = false;
+    }
+    this.busy = false;
+  },
+
+  async showChat(id) {
+    this.stopDots();
+    if (this.animTimer) clearInterval(this.animTimer);
+    this.animTimer = null;
+    const previous = this.sessions[this.current];
+    if (previous) {
+      if (previous.write) await previous.write;
+      previous.history = null;
+    }
+    this.messages = [];
+    this.current = id;
+    if (!this.sessions[id]) {
+      this.sessions[id] = { draft: '', failed: '', error: '', pending: '', write: null };
+    }
+    const session = this.sessions[id];
+    let stored;
+    let write;
+    do {
+      write = session.write;
+      if (write) await write;
+      stored = await readSession(id);
+    } while (session.write !== write);
+    if (this.destroyed) return;
+    session.history = stored.history;
+    if (!session.pending) session.failed = stored.failed;
+    this.inputText = session.draft;
+    this.lastFailed = session.failed;
+    this.messages = session.history.slice(-VISIBLE_MESSAGE_LIMIT).map(m => toMessage(m.role, m.content));
+    if (session.pending || session.failed) {
+      this.appendVisibleMessage(toMessage('user', session.pending || session.failed));
+    }
+    if (session.failed) this.appendVisibleMessage(toMessage('error', session.error || '未收到回复，可重发原文'));
+    this.thinking = !!session.pending;
+    if (session.pending) this.startDots();
     this.scrollBottom();
+  },
+
+  async clearCurrent() {
+    if (this.busy) return;
+    const id = this.current;
+    const session = this.sessions[id];
+    if (session.pending) {
+      this.clearLabel = '请等待回复结束';
+      this.confirmClear = false;
+      return;
+    }
+    if (!this.confirmClear) {
+      this.confirmClear = true;
+      this.clearLabel = '确认清空对话 ' + id + '？';
+      return;
+    }
+    this.busy = true;
+    this.confirmClear = false;
+    if (session.write) await session.write;
+    if (await saveChat(id, [])) {
+      session.history = [];
+      session.draft = session.failed = session.error = '';
+      await this.showChat(id);
+      this.picking = false;
+    } else {
+      this.clearLabel = '清空失败，请重试';
+    }
+    this.busy = false;
   },
 
   async loadSettingsOnly() {
@@ -223,6 +345,7 @@ export default {
   },
 
   async goInput() {
+    if (this.busy || this.picking) return;
     await beginEdit(this.inputText, 'chat', '输入消息');
     router.push({ uri: '/pages/textinput' });
   },
@@ -235,13 +358,22 @@ export default {
     this.messages = this.messages.slice(1 - VISIBLE_MESSAGE_LIMIT).concat([message]);
   },
 
-  rememberMessage(role, content) {
-    this.chatHistory = this.chatHistory.slice(1 - CHAT_HISTORY_LIMIT).concat([{ role, content }]);
-    saveChat(this.chatHistory);
+  async storeResult(id, text, reply) {
+    const session = this.sessions[id];
+    const history = session.history || (await readSession(id)).history;
+    if (reply) {
+      history.push({ role: 'user', content: text }, { role: 'assistant', content: reply });
+      if (history.length > CHAT_HISTORY_LIMIT) history.splice(0, history.length - CHAT_HISTORY_LIMIT);
+    }
+    const ok = await saveChat(id, history, reply ? '' : text);
+    if (!ok && !this.destroyed) {
+      this.tipKind = 'ok';
+      this.tip = '对话 ' + id + ' 保存失败';
+    }
   },
 
   async onSend() {
-    if (this.thinking) return;
+    if (this.busy || this.picking || this.thinking) return;
     const text = String(this.inputText || '').trim();
     if (!text) return;
     if (!this.settings || !this.settings.apiKey) {
@@ -254,14 +386,14 @@ export default {
     this.inputText = '';
     this.lastFailed = '';
     this.tip = '';
-    this.rememberMessage('user', text);
+    if (this.sessions[this.current].failed) this.messages = this.messages.slice(0, -2);
     this.appendVisibleMessage(toMessage('user', text));
     this.scrollBottom();
 
     await this.ask(text);
   },
 
-  async ask(text) {
+  startDots() {
     this.thinking = true;
     this.thinkingText = this.makeDots();
     if (this.dotTimer) clearInterval(this.dotTimer);
@@ -269,19 +401,31 @@ export default {
       if (this.destroyed) return;
       this.thinkingText = this.makeDots();
     }, 420);
+  },
 
+  async ask(text) {
+    const id = this.current;
+    const session = this.sessions[id];
+    session.pending = text;
+    session.failed = session.error = '';
+    this.startDots();
+    let reply = '';
     try {
-      const reply = await chat(this.settings, this.chatHistory);
-      if (this.destroyed) return;
-      this.thinking = false;
-      this.stopDots();
-      this.reveal(reply);
+      reply = await chat(this.settings, session.history.slice(1 - CONTEXT_MESSAGE_LIMIT).concat([{ role: 'user', content: text }]));
     } catch (err) {
-      if (this.destroyed) return;
-      this.thinking = false;
-      this.stopDots();
-      const msg = err && err.message ? err.message : String(err);
-      this.appendVisibleMessage(toMessage('error', msg));
+      session.error = String(err && err.message || err).slice(0, 240);
+      session.failed = text;
+    }
+    session.write = this.storeResult(id, text, reply);
+    await session.write;
+    session.pending = '';
+    if (this.destroyed || this.current !== id || !session.history) return;
+    this.thinking = false;
+    this.stopDots();
+    if (reply) {
+      this.reveal(reply);
+    } else {
+      this.appendVisibleMessage(toMessage('error', session.error));
       this.lastFailed = text;
       this.scrollBottom();
     }
@@ -300,7 +444,6 @@ export default {
   },
 
   reveal(full) {
-    this.rememberMessage('assistant', full);
     const msg = toMessage('assistant', '');
     this.appendVisibleMessage(msg);
     const total = full.length;
@@ -325,12 +468,12 @@ export default {
 
   retry() {
     const text = this.lastFailed;
-    if (!text) return;
+    if (!text || this.busy || this.picking || this.thinking) return;
     this.lastFailed = '';
     const list = this.messages.slice();
     while (list.length && list[list.length - 1].role === 'error') list.pop();
     this.messages = list;
-    this.ask(text);
+    return this.ask(text);
   },
 };
 </script>
@@ -757,5 +900,67 @@ export default {
 .send-icon {
   width: 60px;
   height: 60px;
+}
+
+.picker {
+  position: absolute;
+  top: 0px;
+  left: 0px;
+  width: 336px;
+  height: 100%;
+  background-color: #000000;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.picker-title {
+  font-size: 26px;
+  color: #ffffff;
+  font-weight: bold;
+  margin-bottom: 6px;
+}
+.chosen {
+  width: 284px;
+  height: 54px;
+  margin-top: 8px;
+  border-radius: 27px;
+  justify-content: center;
+  align-items: center;
+  background-color: #0d6eff;
+}
+.choice {
+  width: 284px;
+  height: 54px;
+  margin-top: 8px;
+  border-radius: 27px;
+  justify-content: center;
+  align-items: center;
+  background-color: #19191c;
+}
+.clear-row {
+  width: 284px;
+  height: 54px;
+  margin-top: 8px;
+  border-radius: 27px;
+  justify-content: center;
+  align-items: center;
+  background-color: #291416;
+}
+.back-row {
+  width: 284px;
+  height: 54px;
+  margin-top: 8px;
+  border-radius: 27px;
+  justify-content: center;
+  align-items: center;
+  background-color: #19191c;
+}
+.choice-text {
+  font-size: 22px;
+  color: #ffffff;
+}
+.clear-text {
+  font-size: 21px;
+  color: #ff8585;
 }
 </style>

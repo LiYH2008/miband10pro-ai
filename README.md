@@ -6,9 +6,17 @@
 
 腕上AI 是适用于小米手环 9 Pro 和 10 Pro 的 Vela 快应用。可用 AstroBox 插件「腕上AI伴侣」从电脑同步接口配置。
 
-- [下载 v1.1.11 快应用和伴侣 1.1.7](https://github.com/LiYH2008/miband10pro-ai/releases/tag/v1.1.11)　作者：LiYH
+- [下载 v1.1.14 快应用和伴侣 1.1.7](https://github.com/LiYH2008/miband10pro-ai/releases/tag/v1.1.14)　作者：LiYH
 - 仓库：<https://github.com/LiYH2008/miband10pro-ai>
 - 许可证：GNU Affero General Public License v3.0（AGPL-3.0）
+
+## v1.1.14 · 三段独立对话与失败重发
+
+腕上AI v1.1.14 已在小米手环 9 Pro 和 10 Pro 上通过实机测试。两款手环共用同一个 RPK。本次随附腕上AI伴侣 v1.1.7，已安装该版本的用户只需更新快应用。
+
+- **三段独立对话**。点击聊天页顶部的对话标题即可切换，旧记录保留在对话 1。等待回复时也能切换，回复会回到原对话。清空操作只影响当前对话。
+- **按需加载记录**。仅当前对话的完整历史常驻内存。每段本地保留最近 30 条聊天记录，界面显示最近 20 条，每次请求最多携带 10 条对话消息。
+- **失败后可重发原文**。点失败提示即可重试，无需重新输入。直接发送新问题时，应用会跳过上次失败的提问，避免模型同时回答两个问题。
 
 ## v1.1.11 · 小米手环 9 Pro 和 10 Pro 联网与诊断
 
@@ -95,7 +103,7 @@
 
 - 聊天页：气泡对话、逐字显示、思考中动画、失败重试条
 - 26 键键盘：中英切换、拼音候选（415 音节 / 8500+ 汉字 / 2510 常用词，按真实字频排序）、数字符号层
-- 设置页：OpenAI Chat / OpenAI Responses 双端点、Base URL（自动补 `/v1`）、API Key、模型名称、系统提示词、测试连接、清空对话
+- 设置页：OpenAI Chat / OpenAI Responses 双端点、Base URL（自动补 `/v1`）、API Key、模型名称、系统提示词、测试连接
 - 关于页：版本、作者、免责声明、使用提示
 - 配置接收：AstroBox 插件推送 / 拉取配置（`ai_config_push` / `ai_config_pull`）
 
@@ -120,7 +128,7 @@ AstroBox 插件（`腕上AI伴侣`）
 
 ## 快速开始
 
-1. 安装手环端 **v1.1.11** 的 RPK 和腕上AI伴侣 **1.1.7** 的 ABP。可从 [Releases](https://github.com/LiYH2008/miband10pro-ai/releases) 下载，也可按下方「构建」章节生成安装包。
+1. 安装手环端 **v1.1.14** 的 RPK 和腕上AI伴侣 **1.1.7** 的 ABP。可从 [Releases](https://github.com/LiYH2008/miband10pro-ai/releases) 下载，也可按下方「构建」章节生成安装包。
 2. 使用 **AstroBox v2.3.0 或更新版本**连接手环，按需启用腕上AI伴侣。10 Pro 和需要回退网桥的 9 Pro 还需启用 FetchBridge。已有监听可以继续使用，首次联网超时时请在 FetchBridge 内添加 `com.liyh.aichat`。
 3. 在伴侣里填写接口信息并点「推送到手环」，也可以直接在手环设置里填写。用手环上的「测试连接」确认联网。
 
@@ -143,7 +151,7 @@ AstroBox 插件（`腕上AI伴侣`）
 cd band-app
 npm install
 npm run build      # 调试包，自签 debug 证书
-npm run release    # 发布包：dist/com.liyh.aichat.release.1.1.11.rpk
+npm run release    # 发布包：dist/com.liyh.aichat.release.1.1.14.rpk
 ```
 
 依赖 `aiot-toolkit` 2.0.5 与 `@aiot-toolkit/jsc`。仓库不包含任何签名私钥；`band-app/sign/` 已被 `.gitignore` 排除，构建发布包前请按 AIoT 文档配置自己的证书（或使用调试签名）。

@@ -51,8 +51,23 @@ export function saveSettings(settings) {
   return storageSet(KEY_SETTINGS, settings);
 }
 
-export async function loadChat() {
-  const raw = await storageGet(KEY_CHAT);
+const KEY_ACTIVE = 'liyh_ai_active_v1';
+
+export async function activeChat() {
+  const value = await storageGet(KEY_ACTIVE);
+  return value === '2' || value === '3' ? Number(value) : 1;
+}
+
+export function selectChat(id) {
+  return storageSet(KEY_ACTIVE, String(id));
+}
+
+function chatKey(id) {
+  return id === 1 ? KEY_CHAT : KEY_CHAT + '_' + id;
+}
+
+export async function loadChat(id) {
+  const raw = await storageGet(chatKey(id));
   if (!raw) return [];
   try {
     const arr = JSON.parse(raw);
@@ -62,15 +77,11 @@ export async function loadChat() {
   }
 }
 
-export function saveChat(messages) {
-
+export function saveChat(id, messages, failed = '') {
   const tail = messages.slice(-CHAT_HISTORY_LIMIT).map((m) => ({
     role: m.role,
     content: m.content,
   }));
-  return storageSet(KEY_CHAT, tail);
-}
-
-export function clearChat() {
-  return storageSet(KEY_CHAT, []);
+  if (failed) tail.push({ role: 'failed', content: failed });
+  return storageSet(chatKey(id), tail);
 }

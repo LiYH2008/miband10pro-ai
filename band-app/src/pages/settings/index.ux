@@ -70,14 +70,6 @@
         </div>
       </div>
 
-      <div class="{{ confirmClear ? 'card-danger' : 'card' }}" @click="clearConversation">
-        <div class="row-head">
-          <text class="row-t">清空对话记录</text>
-          <text class="{{ confirmClear ? 'tag-danger' : 'tag-muted' }}">{{ clearLabel }}</text>
-        </div>
-        <text class="row-desc" if="{{ confirmClear }}">再次点击将清空全部本地聊天历史。</text>
-      </div>
-
       <div class="section-label"><text class="section-t">诊断与关于</text></div>
 
       <div class="card">
@@ -113,7 +105,7 @@
 
 <script>
 import router from '@system.router';
-import { loadSettings, saveSettings, clearChat } from '../../common/config.js';
+import { loadSettings, saveSettings } from '../../common/config.js';
 import { testConnection } from '../../common/llm.js';
 import { getBandModel, getLastExchange } from '../../common/net.js';
 import { beginEdit, consumeEdit } from '../../common/editor.js';
@@ -126,8 +118,6 @@ export default {
     promptPreview: '',
     testLabel: '发起测试',
     testProgress: { model: '', config: '未测试', bridge: '未测试', api: '未测试', detail: '' },
-    clearLabel: '清除 ›',
-    confirmClear: false,
     diag: '',
     clock: '09:28',
   },
@@ -227,17 +217,6 @@ export default {
         this.diag = this.testProgress.bridge === '未测试' ? '本次测试未发送请求' : getLastExchange();
       }
     }
-  },
-
-  async clearConversation() {
-    if (!this.confirmClear) {
-      this.confirmClear = true;
-      this.clearLabel = '再点一次确认';
-      return;
-    }
-    await clearChat();
-    this.confirmClear = false;
-    this.clearLabel = '已清空';
   },
 };
 </script>
@@ -350,17 +329,6 @@ export default {
   border: 2px solid #323234;
 }
 
-.card-danger {
-  flex-shrink: 0;
-  width: 324px;
-  flex-direction: column;
-  align-items: stretch;
-  margin-bottom: 10px;
-  padding: 16px 18px;
-  border-radius: 32px;
-  background-color: #2a1215;
-  border: 2px solid #fe2626;
-}
 
 .row-head {
   flex-direction: row;
@@ -392,16 +360,7 @@ export default {
   color: #ff9f0a;
 }
 
-.tag-muted {
-  font-size: 19px;
-  color: rgba(255, 255, 255, 0.56);
-}
 
-.tag-danger {
-  font-size: 19px;
-  font-weight: bold;
-  color: #ff7b78;
-}
 
 .row-val {
   margin-top: 8px;

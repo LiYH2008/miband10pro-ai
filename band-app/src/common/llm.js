@@ -1,6 +1,6 @@
 import { request } from './net.js';
 
-const CONTEXT_MESSAGE_LIMIT = 10;
+export const CONTEXT_MESSAGE_LIMIT = 10;
 const OUTPUT_TOKEN_LIMIT = 1000;
 
 function normalizeBaseUrl(input) {
