@@ -52,6 +52,22 @@
         <text class="row-val-multi">{{ promptPreview }}</text>
       </div>
 
+      <div class="section-label"><text class="section-t">输入偏好</text></div>
+      <div class="card">
+        <text class="row-t">键盘布局</text>
+        <div class="seg-row">
+          <div class="{{ keyboard === 'QWERTY' ? 'seg-active' : 'seg-idle' }}" @click="setKeyboard('QWERTY')">
+            <text class="{{ keyboard === 'QWERTY' ? 'seg-t-active' : 'seg-t-idle' }}">全键盘</text>
+          </div>
+          <div class="{{ keyboard === 'T9' ? 'seg-active-r' : 'seg-idle-r' }}" @click="setKeyboard('T9')">
+            <text class="{{ keyboard === 'T9' ? 'seg-t-active' : 'seg-t-idle' }}">九宫格</text>
+          </div>
+        </div>
+        <text class="row-desc" if="{{ keyboardError }}">保存失败，请重新选择。</text>
+        <text class="row-desc" if="{{ !keyboardError && keyboard === 'T9' }}">连点同一键切换字母。连续输入同组字母时，先点左上角确认。</text>
+        <text class="row-desc" if="{{ !keyboardError && keyboard === 'QWERTY' }}">左右滑动键盘查看所有字母。</text>
+      </div>
+
       <div class="section-label"><text class="section-t">操作与数据</text></div>
 
       <div class="card" @click="runTest">
@@ -77,7 +93,7 @@
         <div class="diag-box">
           <text class="diag-t">{{ diag }}</text>
         </div>
-        <text class="row-desc">9 Pro 优先直连。使用网桥时请连接 AstroBox 并启用 FetchBridge。</text>
+        <text class="row-desc">9 Pro 优先直连。10 Pro 和手环 11 请连接 AstroBox 并启用 FetchBridge。</text>
       </div>
 
       <div class="card" @click="goAbout">
@@ -91,29 +107,33 @@
       <div class="bottom-spacer"></div>
     </scroll>
 
-    <image class="top-mask" src="/common/ui/top_mask.png" />
+    <image class="top-mask" src="/assets/ui/top_mask.png" />
     <div class="header-mid">
       <text class="clock-t">{{ clock }}</text>
       <text class="title">设置</text>
     </div>
-    <image class="btn-tl" src="/common/ui/back.png" @click="goBack" />
-    <image class="btn-tr" src="/common/ui/info.png" @click="goAbout" />
+    <image class="btn-tl" src="/assets/ui/back.png" @click="goBack" />
+    <image class="btn-tr" src="/assets/ui/info.png" @click="goAbout" />
 
-    <image class="bottom-mask" src="/common/ui/bottom_mask.png" />
+    <image class="bottom-mask" src="/assets/ui/bottom_mask.png" />
   </div>
 </template>
 
 <script>
 import router from '@system.router';
-import { loadSettings, saveSettings } from '../../common/config.js';
-import { testConnection } from '../../common/llm.js';
-import { getBandModel, getLastExchange } from '../../common/net.js';
-import { beginEdit, consumeEdit } from '../../common/editor.js';
-import { getClockText } from '../../common/theme.js';
+import { loadSettings, saveSettings } from '../../core/settings.js';
+import { loadKeyboard, saveKeyboard } from '../../keyboard/preferences.js';
+import { testConnection } from '../../core/llm.js';
+import { getBandModel } from '../../core/device.js';
+import { getLastExchange } from '../../core/net.js';
+import { beginEdit, consumeEdit } from '../../keyboard/editor.js';
+import { getClockText } from '../../core/app.js';
 
 export default {
   data: {
     settings: {},
+    keyboard: '',
+    keyboardError: false,
     keyMask: '',
     promptPreview: '',
     testLabel: '发起测试',
@@ -124,6 +144,9 @@ export default {
 
   onInit() {
     this.testRunId = 0;
+    loadKeyboard().then(layout => {
+      if (!this.keyboard) this.keyboard = layout;
+    });
     this.clock = getClockText();
     this.reload();
   },
@@ -143,6 +166,14 @@ export default {
 
   onDestroy() {
     this.testRunId += 1;
+  },
+
+  async setKeyboard(layout) {
+    if (layout === this.keyboard && !this.keyboardError) return;
+    this.keyboard = layout;
+    this.keyboardError = false;
+    const ok = await saveKeyboard(layout);
+    if (this.keyboard === layout) this.keyboardError = !ok;
   },
 
   async reload() {
@@ -206,7 +237,7 @@ export default {
       this.testProgress = { ...this.testProgress, model };
       await testConnection({ ...this.settings }, (progress) => {
         if (runId === this.testRunId) this.testProgress = { ...this.testProgress, ...progress };
-      });
+      }, model);
     } catch {
       if (runId === this.testRunId) {
         this.testProgress = { ...this.testProgress, config: '测试异常', detail: '请检查配置后重试。' };
@@ -222,266 +253,7 @@ export default {
 </script>
 
 <style>
-.page {
-  width: 100%;
-  height: 100%;
-  flex-direction: column;
-  background-color: #000000;
-}
-
-.body {
-  flex: 1;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  flex-direction: column;
-  align-items: center;
-}
-
-.top-spacer {
-  height: 86px;
-  flex-shrink: 0;
-}
-
-.bottom-spacer {
-  height: 44px;
-  flex-shrink: 0;
-}
-
-.top-mask {
-  position: absolute;
-  top: 0px;
-  left: 0px;
-  width: 336px;
-  height: 86px;
-}
-
-.bottom-mask {
-  position: absolute;
-  bottom: 0px;
-  left: 0px;
-  width: 336px;
-  height: 56px;
-}
-
-.header-mid {
-  position: absolute;
-  top: 8px;
-  left: 82px;
-  width: 172px;
-  height: 68px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-
-.clock-t {
-  font-size: 22px;
-  font-weight: bold;
-  color: rgba(255, 255, 255, 0.6);
-  lines: 1;
-}
-
-.title {
-  font-size: 30px;
-  font-weight: bold;
-  color: #ffffff;
-  lines: 1;
-}
-
-.btn-tl {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  width: 72px;
-  height: 72px;
-}
-
-.btn-tr {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 72px;
-  height: 72px;
-}
-
-.section-label {
-  flex-shrink: 0;
-  width: 324px;
-  padding: 12px 14px 6px 14px;
-}
-
-.section-t {
-  font-size: 20px;
-  font-weight: bold;
-  color: rgba(255, 255, 255, 0.55);
-}
-
-.card {
-  flex-shrink: 0;
-  width: 324px;
-  flex-direction: column;
-  align-items: stretch;
-  margin-bottom: 10px;
-  padding: 16px 18px;
-  border-radius: 32px;
-  background-color: #262626;
-  border: 2px solid #323234;
-}
-
-
-.row-head {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.row-t {
-  font-size: 25px;
-  font-weight: bold;
-  color: #ffffff;
-}
-
-.tag-blue {
-  font-size: 19px;
-  font-weight: bold;
-  color: #0d84ff;
-}
-
-.tag-ok {
-  font-size: 19px;
-  font-weight: bold;
-  color: #25c470;
-}
-
-.tag-warn {
-  font-size: 19px;
-  font-weight: bold;
-  color: #ff9f0a;
-}
-
-
-
-.row-val {
-  margin-top: 8px;
-  font-size: 21px;
-  color: #e5e5ea;
-  lines: 1;
-  text-overflow: ellipsis;
-}
-
-.row-val-multi {
-  margin-top: 8px;
-  font-size: 20px;
-  color: rgba(255, 255, 255, 0.78);
-  line-height: 27px;
-  lines: 2;
-  text-overflow: ellipsis;
-}
-
-.row-desc {
-  margin-top: 6px;
-  font-size: 17px;
-  color: rgba(255, 255, 255, 0.5);
-  line-height: 24px;
-}
-
-.seg-row {
-  flex-direction: row;
-  margin-top: 12px;
-}
-
-.seg-active {
-  flex: 1;
-  height: 46px;
-  border-radius: 23px;
-  background-color: #0d6eff;
-  justify-content: center;
-  align-items: center;
-}
-
-.seg-idle {
-  flex: 1;
-  height: 46px;
-  border-radius: 23px;
-  background-color: #161618;
-  border: 2px solid #323234;
-  justify-content: center;
-  align-items: center;
-}
-
-.seg-active-r {
-  flex: 1;
-  height: 46px;
-  margin-left: 8px;
-  border-radius: 23px;
-  background-color: #0d6eff;
-  justify-content: center;
-  align-items: center;
-}
-
-.seg-idle-r {
-  flex: 1;
-  height: 46px;
-  margin-left: 8px;
-  border-radius: 23px;
-  background-color: #161618;
-  border: 2px solid #323234;
-  justify-content: center;
-  align-items: center;
-}
-
-.seg-t-active {
-  font-size: 20px;
-  font-weight: bold;
-  color: #ffffff;
-}
-
-.seg-t-idle {
-  font-size: 20px;
-  color: rgba(255, 255, 255, 0.6);
-}
-
-.action-pill {
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 18px;
-  background-color: #0d6eff;
-  justify-content: center;
-  align-items: center;
-}
-
-.action-pill-t {
-  font-size: 18px;
-  font-weight: bold;
-  color: #ffffff;
-}
-
-.test-box {
-  margin-top: 10px;
-  padding: 10px 12px;
-  border-radius: 16px;
-  background-color: #161618;
-  flex-direction: column;
-  align-items: stretch;
-}
-
-.test-step {
-  font-size: 18px;
-  color: #ffffff;
-  line-height: 26px;
-}
-
-.diag-box {
-  margin-top: 8px;
-  padding: 10px 12px;
-  border-radius: 16px;
-  background-color: #161618;
-}
-
-.diag-t {
-  font-size: 17px;
-  color: #a1a1aa;
-  line-height: 24px;
-}
+@import "../../ui/shared/settings.css";
+@import "../../ui/wide/settings.css";
+@import "../../ui/narrow/settings.css";
 </style>

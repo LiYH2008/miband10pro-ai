@@ -1,46 +1,12 @@
 import { subscribe, send } from './link.js';
-import device from '@system.device';
+import { getBandModel } from './device.js';
 
 const TIMEOUT_MS = 90000;
 
 let seq = 0;
 let lastExchange = '（暂无请求）';
 const pending = new Map();
-let modelCheck;
 let verifiedUrl = '';
-
-export function getBandModel() {
-  if (!modelCheck) {
-    modelCheck = new Promise((resolve) => {
-      const finish = (supported) => {
-        clearTimeout(timer);
-        resolve(supported);
-      };
-      const timer = setTimeout(() => finish('未知设备'), 1500);
-      try {
-        device.getInfo({
-          success(info) {
-            const identifiers = [info && info.model, info && info.product];
-            for (const value of identifiers) {
-              const name = String(value || '').toLowerCase().replace(/[\s_-]/g, '');
-              if (/^(?:miwear\.watch\.)?n67(?:cn|gl|global)?$/.test(name)
-                || /^(?:xiaomi|mi)?(?:smart)?band9pro$/.test(name)
-                || name === '小米手环9pro' || name === 'm2401b1') return finish('9 Pro');
-              if (/^(?:miwear\.watch\.)?p67(?:cn|tc|gln?|global)?$/.test(name)
-                || /^(?:xiaomi|mi)?(?:smart)?band10pro$/.test(name)
-                || name === '小米手环10pro' || name === 'm2551b1' || name === 'm2553b1') return finish('10 Pro');
-            }
-            finish('未知设备');
-          },
-          fail: () => finish('未知设备'),
-        });
-      } catch {
-        finish('未知设备');
-      }
-    });
-  }
-  return modelCheck;
-}
 
 function nativeRequest(api, options, timeout) {
   return new Promise((resolve, reject) => {
@@ -130,8 +96,9 @@ function bridgeError(code, message) {
   return error;
 }
 
-export async function request(options) {
-  if ((await getBandModel()) !== '9 Pro') return requestViaBridge(options, 'FetchBridge');
+export async function request(options, bandModel) {
+  const model = bandModel || await getBandModel();
+  if (model !== '9 Pro') return requestViaBridge(options, 'FetchBridge');
   const { url, method, headers, body } = options;
   let api;
   try {

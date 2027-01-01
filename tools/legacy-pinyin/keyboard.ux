@@ -107,7 +107,7 @@
 </template>
 
 <script>
-import { candidates } from '../../common/pinyin.js';
+import { candidates } from './pinyin.js';
 
 const CANDIDATE_LIMIT = 15;
 const CANDIDATES_PER_PAGE = 3;

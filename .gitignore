@@ -24,6 +24,7 @@ band-app/sign/
 *.local
 
 # 临时校验、参考仓库、测试缓存
+/.local/
 .ref-*/
 .ref-*
 .check_*/

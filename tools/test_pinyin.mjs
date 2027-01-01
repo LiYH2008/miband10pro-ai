@@ -3,10 +3,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const tmp = path.join(ROOT, '.temp_test');
+const tmp = path.join(ROOT, '.local', 'work', 'test');
 fs.mkdirSync(tmp, { recursive: true });
 for (const f of ['pinyin.js', 'pinyin_dict.js']) {
-  fs.copyFileSync(path.join(ROOT, 'band-app', 'src', 'common', f), path.join(tmp, f));
+  fs.copyFileSync(path.join(ROOT, 'tools', 'legacy-pinyin', f), path.join(tmp, f));
 }
 fs.writeFileSync(path.join(tmp, 'package.json'), JSON.stringify({ type: 'module' }));
 

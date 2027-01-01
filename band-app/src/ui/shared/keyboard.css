@@ -1,0 +1,141 @@
+.keyboard-panel {
+  width: 100%;
+  flex-direction: column;
+}
+.key-area {
+  position: absolute;
+  top: -11px;
+  width: 100%;
+  justify-content: center;
+}
+.space-key { width: 60px; }
+.expanded-panel {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  width: 100%;
+  background-color: #000000;
+  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+}
+.t9-grid {
+  position: absolute;
+  left: 6px;
+  width: 324px;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.keyboard-rows-rect-t9 {
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+}
+.calbtnt9 {
+  width: 104px;
+  font-weight: bold;
+  text-align: center;
+  color: #ffffff;
+  background-color: #262626;
+}
+.confirm-t9 {
+  color: #9bcaff;
+  background-color: #102a4b;
+}
+.ime {
+  width: 336px;
+  position: absolute;
+  left: 0px;
+  flex-direction: column;
+  background-color: #000000;
+}
+.pager {
+  width: 316px;
+  margin-top: 6px;
+  justify-content: space-between;
+  align-items: center;
+}
+.nav {
+  color: #ffffff;
+  background-color: #262626;
+  width: 88px;
+  text-align: center;
+}
+.collapse {
+  height: 54px;
+  width: 110px;
+  justify-content: center;
+  align-items: center;
+}
+.page-label {
+  color: #7cb7ff;
+}
+.calbtn02 {
+  color:rgb(255,255,255);
+  background-color:rgba(38,38,38,0);
+  border-radius:0px;
+  font-size:32px;
+  text-align:center;
+  height:42px;
+}
+.expanded-scroll {
+  flex-direction:column;
+  align-items:flex-start;
+}
+/* Keep wrapped content independent of the fixed scroll viewport height. */
+.expanded-candidates {
+  position:absolute;
+  left:0px;
+  top:0px;
+  width:100%;
+  flex-direction:row;
+  flex-wrap:wrap;
+  justify-content:center;
+  align-items:center;
+  align-content:flex-start;
+  flex-shrink:0;
+}
+.calbtn-down-text {
+  color:#ffffff;
+  padding:8px 10px;
+  max-width:100%;
+  flex-shrink:0;
+  text-align:center;
+}
+.cvalrow-wrap {
+  width:100%;
+  background-color:transparent;
+}
+.cvalrow {
+  color:#0d84ff;
+  font-weight:bold;
+  lines:1;
+  text-overflow:ellipsis;
+  text-align:left;
+  padding-left:14px;
+  width:100%;
+}
+.calbtn67 {
+  color:rgb(255,255,255);
+  font-size:32px;
+  font-weight:bold;
+  background-color:rgb(38,38,38);
+  margin-right:4px;
+  width:60px;
+  border-radius:30px;
+  text-align:center;
+  border:3px solid rgba(255,255,255,0.06);
+}
+#keyboard67 {
+  position:absolute;
+  left:0px;
+  width:100%;
+}
+.list67 {
+  top:0px;
+  width:96.4%;
+  border-radius:30px;
+  background-color:#262626;
+  border:3px solid rgba(255,255,255,0.06);
+  padding:0px 10px;
+}

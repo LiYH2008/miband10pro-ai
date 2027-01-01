@@ -1,17 +1,17 @@
 {
   "package": "com.liyh.aichat",
   "name": "腕上AI",
-  "versionName": "1.1.14",
-  "versionCode": 11014,
+  "versionName": "1.1.15",
+  "versionCode": 11015,
   "minPlatformVersion": 1200,
   "minAPILevel": 2,
-  "icon": "/common/logo.png",
+  "icon": "/assets/logo.png",
   "deviceTypeList": ["watch"],
   "features": [
     { "name": "system.router" },
     { "name": "system.storage" },
     { "name": "system.prompt" },
-    { "name": "system.vibrator" },
+    { "name": "system.file" },
     { "name": "system.interconnect" },
     { "name": "system.fetch" },
     { "name": "system.device" },
@@ -42,5 +42,3 @@
     }
   }
 }
-
-

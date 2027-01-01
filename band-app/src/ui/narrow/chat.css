@@ -1,0 +1,48 @@
+@media (max-aspect-ratio: 1 / 2) {
+  .clock-t { font-size: 26px; }
+  .title { font-size: 32px; }
+  .btn-tl { top: 62px; left: 20px; width: 76px; height: 76px; }
+  .btn-tr { top: 62px; right: 20px; width: 76px; height: 76px; }
+  .top-mask { height: 154px; }
+  .top-spacer { height: 154px; }
+  .header-mid { top: 24px; left: 96px; width: 144px; height: 98px; }
+  .bottom-mask { height: 170px; }
+  .bottom-spacer { height: 174px; }
+  .bottom-spacer-tall { height: 250px; }
+  .input-dock { left: 20px; bottom: 66px; width: 296px; height: 82px; }
+  .input-pill { height: 80px; border-radius: 40px; }
+  .input-pill-active { height: 80px; border-radius: 40px; }
+  .input-ph { font-size: 28px; }
+  .input-val { font-size: 28px; }
+  .send-btn { width: 82px; height: 82px; }
+  .send-btn-dim { width: 82px; height: 82px; }
+  .send-icon { width: 82px; height: 82px; }
+  .retry-pill { bottom: 158px; height: 64px; border-radius: 32px; }
+  .retry-t { font-size: 23px; }
+  .tip-t-ok { font-size: 25px; }
+  .tip-t-warn { font-size: 25px; }
+  .empty-wrap { padding-top: 52px; }
+  .empty-logo { width: 118px; height: 118px; margin-bottom: 22px; }
+  .empty-img { width: 108px; height: 108px; }
+  .empty-title { font-size: 34px; }
+  .empty-sub { font-size: 26px; line-height: 36px; margin-top: 18px; }
+  .empty-cta { height: 76px; border-radius: 38px; margin-top: 22px; }
+  .empty-cta-t { font-size: 28px; }
+  .model-pill-t { font-size: 24px; }
+  .bubble-user { padding: 16px 12px; border-radius: 30px; }
+  .btext-user { font-size: 30px; line-height: 42px; }
+  .ai-avatar { width: 38px; height: 38px; }
+  .ai-name { font-size: 25px; }
+  .btext-assistant { font-size: 31px; line-height: 44px; }
+  .err-tag { font-size: 25px; }
+  .btext-error { font-size: 26px; line-height: 36px; }
+  .thinking-pill { width: 198px; height: 60px; border-radius: 30px; }
+  .thinking-t { font-size: 26px; }
+  .picker-title { font-size: 34px; margin-bottom: 12px; }
+  .chosen { height: 82px; border-radius: 41px; margin-top: 14px; }
+  .choice { height: 82px; border-radius: 41px; margin-top: 14px; }
+  .clear-row { height: 82px; border-radius: 41px; margin-top: 14px; }
+  .back-row { height: 82px; border-radius: 41px; margin-top: 14px; }
+  .choice-text { font-size: 31px; }
+  .clear-text { font-size: 27px; }
+}

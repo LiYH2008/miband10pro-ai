@@ -7,7 +7,7 @@
  *  - tools/data/words.json    常用词 + 拼音 + 词频（tools/extract_words.mjs 生成）
  *  - tools/data/SUBTLEX-CH-CHR.json  汉字字频（SUBTLEX-CH, MIT）
  * 输出：
- *  - band-app/src/common/pinyin_dict.js
+ *  - tools/legacy-pinyin/pinyin_dict.js
  *
  * 排序：候选汉字按真实语料词频排序；候选词按词频排序。这样“我/你/的”等
  * 高频字会稳定排在各音节候选的第一位。
@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.join(ROOT, 'tools', 'data');
-const OUT = path.join(ROOT, 'band-app', 'src', 'common', 'pinyin_dict.js');
+const OUT = path.join(ROOT, 'tools', 'legacy-pinyin', 'pinyin_dict.js');
 
 const TONE_MAP = {
   ā: 'a', á: 'a', ǎ: 'a', à: 'a',

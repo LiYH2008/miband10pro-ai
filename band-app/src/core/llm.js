@@ -146,7 +146,7 @@ export async function chat(settings, messages) {
   return readReply(res, settings.endpoint);
 }
 
-export async function testConnection(settings, report) {
+export async function testConnection(settings, report, bandModel) {
   const missing = missingConfig(settings);
   if (missing.length) {
     report({ config: '缺少配置', detail: `请填写：${missing.join('、')}` });
@@ -157,7 +157,7 @@ export async function testConnection(settings, report) {
   report({ config: '通过', bridge: '等待回应…' });
   let response;
   try {
-    response = await request({ ...req, method: 'POST', diagnostic: true });
+    response = await request({ ...req, method: 'POST', diagnostic: true }, bandModel);
   } catch (error) {
     if (error.code === 'native_timeout' || error.code === 'native_failed') {
       report({ bridge: error.code === 'native_timeout' ? '原生直连超时' : '原生直连异常', detail: '请求可能已送达，请确认后手动重试。' });

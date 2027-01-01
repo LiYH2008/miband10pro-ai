@@ -1,0 +1,20 @@
+.top-spacer { height: 86px; }
+.top-mask { height: 86px; }
+.bottom-mask { height: 56px; }
+.header-mid { top: 8px; left: 82px; width: 172px; height: 68px; }
+.clock-t { font-size: 22px; }
+.title { font-size: 30px; }
+.btn-tl { top: 6px; left: 6px; width: 72px; height: 72px; }
+.hero-card { flex-direction: row; padding: 20px 22px; }
+.hero-left { align-items: flex-start; margin-right: 12px; }
+.app-name { font-size: 30px; }
+.app-ver { font-size: 21px; }
+.app-sub { font-size: 18px; }
+.hero-logo { width: 76px; height: 76px; }
+.card { margin-bottom: 10px; padding: 16px 20px; border-radius: 32px; }
+.row { min-height: 44px; }
+.k { font-size: 19px; }
+.v { font-size: 19px; }
+.h { font-size: 22px; }
+.p { font-size: 18px; line-height: 26px; }
+.foot-t { font-size: 16px; }

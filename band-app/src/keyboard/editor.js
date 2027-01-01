@@ -1,29 +1,12 @@
-import storage from '@system.storage';
+import { storageGet as get, storageSet } from '../core/storage.js';
 
 const KEY_TEXT = 'liyh_ai_edit_text_v1';
 const KEY_SAVED = 'liyh_ai_edit_saved_v1';
 const KEY_FIELD = 'liyh_ai_edit_field_v1';
 const KEY_LABEL = 'liyh_ai_edit_label_v1';
 
-function get(key) {
-  return new Promise((resolve) => {
-    storage.get({
-      key,
-      success: (val) => resolve(val || ''),
-      fail: () => resolve(''),
-    });
-  });
-}
-
 function set(key, value) {
-  return new Promise((resolve) => {
-    storage.set({
-      key,
-      value: String(value == null ? '' : value),
-      success: () => resolve(true),
-      fail: () => resolve(false),
-    });
-  });
+  return storageSet(key, String(value == null ? '' : value));
 }
 
 export async function beginEdit(text, field, label) {

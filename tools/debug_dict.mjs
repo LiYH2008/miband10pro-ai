@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-const text = fs.readFileSync('band-app/src/common/pinyin_dict.js', 'utf8');
+const text = fs.readFileSync('tools/legacy-pinyin/pinyin_dict.js', 'utf8');
 const lit = text.match(/export default (".*");/s)[1];
 const d = JSON.parse(JSON.parse(lit));
 const s = new Map(d.s.map(([k, v]) => [k, v]));

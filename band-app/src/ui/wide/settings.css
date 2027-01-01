@@ -1,0 +1,28 @@
+.top-spacer { height: 86px; }
+.bottom-spacer { height: 44px; }
+.top-mask { height: 86px; }
+.bottom-mask { height: 56px; }
+.header-mid { top: 8px; left: 82px; width: 172px; height: 68px; }
+.clock-t { font-size: 22px; }
+.title { font-size: 30px; }
+.btn-tl { top: 6px; left: 6px; width: 72px; height: 72px; }
+.btn-tr { top: 6px; right: 6px; width: 72px; height: 72px; }
+.section-t { font-size: 20px; }
+.card { margin-bottom: 10px; padding: 16px 18px; border-radius: 32px; }
+.row-t { font-size: 25px; }
+.tag-blue { font-size: 19px; }
+.tag-ok { font-size: 19px; }
+.tag-warn { font-size: 19px; }
+.row-val { font-size: 21px; }
+.row-val-multi { font-size: 20px; line-height: 27px; }
+.row-desc { font-size: 17px; line-height: 24px; }
+.seg-active { height: 46px; border-radius: 23px; }
+.seg-idle { height: 46px; border-radius: 23px; }
+.seg-active-r { height: 46px; border-radius: 23px; }
+.seg-idle-r { height: 46px; border-radius: 23px; }
+.seg-t-active { font-size: 20px; }
+.seg-t-idle { font-size: 20px; }
+.action-pill { height: 36px; border-radius: 18px; }
+.action-pill-t { font-size: 18px; }
+.test-step { font-size: 18px; line-height: 26px; }
+.diag-t { font-size: 17px; line-height: 24px; }

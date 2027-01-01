@@ -1,0 +1,23 @@
+@media (max-aspect-ratio: 1 / 2) {
+  .clock-t { font-size: 26px; }
+  .title { font-size: 32px; }
+  .btn-tl { top: 62px; left: 20px; width: 76px; height: 76px; }
+  .top-mask { height: 154px; }
+  .top-spacer { height: 154px; }
+  .header-mid { top: 24px; left: 96px; width: 144px; height: 98px; }
+  .bottom-mask { height: 94px; }
+  .card { margin-bottom: 14px; padding: 22px 20px; border-radius: 40px; }
+  .hero-card { flex-direction: column; height: 282px; padding: 20px 12px; }
+  .hero-left { width: 300px; margin-right: 0px; align-items: center; }
+  .hero-logo { width: 92px; height: 92px; margin-top: 10px; }
+  .app-name { font-size: 36px; }
+  .app-ver { font-size: 25px; }
+  .app-sub { font-size: 23px; }
+  .row { min-height: 66px; }
+  .k { font-size: 26px; }
+  .v { font-size: 26px; }
+  .h { font-size: 30px; }
+  .p { font-size: 25px; line-height: 37px; }
+  .foot { padding-bottom: 104px; }
+  .foot-t { font-size: 24px; }
+}

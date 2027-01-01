@@ -12,7 +12,7 @@
 
       <div class="empty-wrap" if="{{ messages.length === 0 && !thinking }}">
         <div class="empty-box" if="{{ !hasConfig }}">
-          <image class="empty-img" src="/common/ui/status_link.png" />
+          <image class="empty-img" src="/assets/ui/status_link.png" />
           <text class="empty-title">待连接 AI 接口</text>
           <text class="empty-sub">点右上角设置填写，或使用 AstroBox 伴侣推送</text>
           <div class="empty-cta" @click="goSettings">
@@ -21,7 +21,7 @@
         </div>
 
         <div class="empty-box" if="{{ hasConfig }}">
-          <image class="empty-logo" src="/common/logo.png" />
+          <image class="empty-logo" src="/assets/logo.png" />
           <text class="empty-title">腕上AI 已就绪</text>
           <div class="model-pill">
             <div class="model-dot"></div>
@@ -40,7 +40,7 @@
 
         <div class="wrap-assistant" if="{{ $item.role === 'assistant' }}">
           <div class="ai-head">
-            <image class="ai-avatar" src="/common/ui/ai_avatar.png" />
+            <image class="ai-avatar" src="/assets/ui/ai_avatar.png" />
             <text class="ai-name">{{ modelLabel }}</text>
           </div>
           <text class="btext-assistant">{{ $item.content }}</text>
@@ -56,7 +56,7 @@
 
       <div class="wrap-assistant" if="{{ thinking }}">
         <div class="ai-head">
-          <image class="ai-avatar" src="/common/ui/ai_avatar.png" />
+          <image class="ai-avatar" src="/assets/ui/ai_avatar.png" />
           <text class="ai-name">{{ modelLabel }}</text>
         </div>
         <div class="thinking-pill">
@@ -68,15 +68,15 @@
       <div class="{{ lastFailed ? 'bottom-spacer-tall' : 'bottom-spacer' }}"></div>
     </scroll>
 
-    <image class="top-mask" src="/common/ui/top_mask.png" />
+    <image class="top-mask" src="/assets/ui/top_mask.png" />
     <div class="header-mid" @click="openChats">
       <text class="clock-t">{{ clock }}</text>
       <text class="title">对话 {{ current }} ▾</text>
     </div>
-    <image class="btn-tl" src="/common/ui/info.png" @click="goAbout" />
-    <image class="btn-tr" src="/common/ui/more.png" @click="goSettings" />
+    <image class="btn-tl" src="/assets/ui/info.png" @click="goAbout" />
+    <image class="btn-tr" src="/assets/ui/more.png" @click="goSettings" />
 
-    <image class="bottom-mask" src="/common/ui/bottom_mask.png" />
+    <image class="bottom-mask" src="/assets/ui/bottom_mask.png" />
 
     <div class="retry-pill" if="{{ lastFailed }}" @click="retry">
       <text class="retry-t">发送失败 · 点此重发原文</text>
@@ -88,7 +88,7 @@
         <text class="input-val" if="{{ inputText }}">{{ inputText }}</text>
       </div>
       <div class="{{ (!inputText || thinking) ? 'send-btn-dim' : 'send-btn' }}" @click="onSend">
-        <image class="send-icon" src="/common/ui/send.png" />
+        <image class="send-icon" src="/assets/ui/send.png" />
       </div>
     </div>
 
@@ -113,30 +113,14 @@
 
 <script>
 import router from '@system.router';
-import { CHAT_HISTORY_LIMIT, loadSettings, loadChat, saveChat, activeChat, selectChat } from '../../common/config.js';
-import { chat, CONTEXT_MESSAGE_LIMIT } from '../../common/llm.js';
-import { initPluginLink, announcePresence, stopPluginLinkHello } from '../../common/plugin_link.js';
-import { beginEdit, consumeEdit } from '../../common/editor.js';
-import { getClockText } from '../../common/theme.js';
+import { loadSettings } from '../../core/settings.js';
+import { CHAT_HISTORY_LIMIT, readSession, saveChat, activeChat, selectChat } from '../../core/sessions.js';
+import { chat, CONTEXT_MESSAGE_LIMIT } from '../../core/llm.js';
+import { initPluginLink, announcePresence, stopPluginLinkHello } from '../../core/sync.js';
+import { beginEdit, consumeEdit } from '../../keyboard/editor.js';
+import { getClockText } from '../../core/app.js';
 
 const VISIBLE_MESSAGE_LIMIT = 20;
-
-async function readSession(id) {
-  const rows = await loadChat(id);
-  const history = [];
-  let failed = '';
-  for (const row of rows) {
-    if (!row || !row.content) continue;
-    if (row.role === 'user' || row.role === 'failed') {
-      failed = row.content;
-    } else if (row.role === 'assistant') {
-      if (failed) history.push({ role: 'user', content: failed });
-      history.push(row);
-      failed = '';
-    }
-  }
-  return { history: history.slice(-CHAT_HISTORY_LIMIT), failed };
-}
 
 function textWidth(content) {
   const lines = String(content || '').split('\n');
@@ -479,488 +463,7 @@ export default {
 </script>
 
 <style>
-.page {
-  width: 100%;
-  height: 100%;
-  flex-direction: column;
-  background-color: #000000;
-}
-
-.chat {
-  flex: 1;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  flex-direction: column;
-  align-items: stretch;
-}
-
-.top-spacer {
-  height: 88px;
-  flex-shrink: 0;
-}
-
-.bottom-spacer {
-  height: 88px;
-  flex-shrink: 0;
-}
-
-.bottom-spacer-tall {
-  height: 136px;
-  flex-shrink: 0;
-}
-
-.top-mask {
-  position: absolute;
-  top: 0px;
-  left: 0px;
-  width: 336px;
-  height: 86px;
-}
-
-.bottom-mask {
-  position: absolute;
-  bottom: 0px;
-  left: 0px;
-  width: 336px;
-  height: 76px;
-}
-
-.header-mid {
-  position: absolute;
-  top: 8px;
-  left: 82px;
-  width: 172px;
-  height: 68px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-
-.clock-t {
-  font-size: 22px;
-  font-weight: bold;
-  color: rgba(255, 255, 255, 0.6);
-  lines: 1;
-}
-
-.title {
-  font-size: 30px;
-  font-weight: bold;
-  color: #ffffff;
-  lines: 1;
-}
-
-.btn-tl {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  width: 72px;
-  height: 72px;
-}
-
-.btn-tr {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 72px;
-  height: 72px;
-}
-
-.tip-wrap {
-  flex-shrink: 0;
-  width: 336px;
-  padding: 4px 10px 8px 10px;
-}
-
-.tip-card-ok {
-  width: 316px;
-  flex-direction: row;
-  align-items: center;
-  padding: 10px 14px;
-  border-radius: 22px;
-  background-color: #102a1c;
-  border: 2px solid #25c470;
-}
-
-.tip-card-warn {
-  width: 316px;
-  flex-direction: row;
-  align-items: center;
-  padding: 10px 14px;
-  border-radius: 22px;
-  background-color: #262626;
-  border: 2px solid #3a3a3c;
-}
-
-.tip-dot-ok {
-  width: 8px;
-  height: 8px;
-  border-radius: 4px;
-  background-color: #25c470;
-  margin-right: 10px;
-  flex-shrink: 0;
-}
-
-.tip-dot-warn {
-  width: 8px;
-  height: 8px;
-  border-radius: 4px;
-  background-color: #ff9f0a;
-  margin-right: 10px;
-  flex-shrink: 0;
-}
-
-.tip-t-ok {
-  flex: 1;
-  font-size: 19px;
-  color: #8af0b6;
-}
-
-.tip-t-warn {
-  flex: 1;
-  font-size: 19px;
-  color: rgba(255, 255, 255, 0.85);
-}
-
-.empty-wrap {
-  flex-shrink: 0;
-  width: 336px;
-  padding: 12px 18px 16px 18px;
-  flex-direction: column;
-  align-items: center;
-}
-
-.empty-box {
-  width: 300px;
-  flex-direction: column;
-  align-items: center;
-}
-
-.empty-img {
-  width: 84px;
-  height: 84px;
-  margin-bottom: 12px;
-}
-
-.empty-logo {
-  width: 82px;
-  height: 82px;
-  margin-bottom: 12px;
-}
-
-.empty-title {
-  font-size: 26px;
-  font-weight: bold;
-  color: #ffffff;
-  text-align: center;
-}
-
-.empty-sub {
-  font-size: 19px;
-  color: rgba(255, 255, 255, 0.58);
-  text-align: center;
-  margin-top: 8px;
-  line-height: 26px;
-}
-
-.empty-cta {
-  height: 48px;
-  padding: 0 26px;
-  margin-top: 14px;
-  border-radius: 24px;
-  background-color: #0d6eff;
-  justify-content: center;
-  align-items: center;
-}
-
-.empty-cta-t {
-  font-size: 21px;
-  font-weight: bold;
-  color: #ffffff;
-}
-
-.model-pill {
-  flex-direction: row;
-  align-items: center;
-  margin-top: 12px;
-  padding: 6px 14px;
-  border-radius: 18px;
-  background-color: #1c1c1e;
-  border: 2px solid #2e2e32;
-}
-
-.model-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 4px;
-  background-color: #0d84ff;
-  margin-right: 8px;
-}
-
-.model-pill-t {
-  font-size: 18px;
-  color: #e5e5ea;
-  lines: 1;
-}
-
-.msg-slot {
-  flex-shrink: 0;
-  width: 336px;
-  flex-direction: column;
-}
-
-.row-user {
-  width: 336px;
-  flex-direction: row;
-  justify-content: flex-end;
-  padding: 6px 10px 8px 10px;
-}
-
-.bubble-user {
-  padding: 12px 18px;
-  border-radius: 26px;
-  background-color: #0d6eff;
-  flex-direction: column;
-}
-
-.btext-user {
-  font-size: 23px;
-  color: #ffffff;
-  line-height: 32px;
-}
-
-.wrap-assistant {
-  flex-shrink: 0;
-  width: 336px;
-  flex-direction: column;
-  padding: 8px 14px 14px 14px;
-}
-
-.ai-head {
-  flex-direction: row;
-  align-items: center;
-  margin-bottom: 6px;
-}
-
-.ai-avatar {
-  width: 28px;
-  height: 28px;
-  margin-right: 8px;
-  flex-shrink: 0;
-}
-
-.ai-name {
-  flex: 1;
-  font-size: 20px;
-  font-weight: bold;
-  color: rgba(255, 255, 255, 0.56);
-  lines: 1;
-  text-overflow: ellipsis;
-}
-
-.btext-assistant {
-  font-size: 25px;
-  color: #ffffff;
-  line-height: 35px;
-}
-
-.wrap-error {
-  width: 336px;
-  flex-direction: column;
-  padding: 6px 10px;
-}
-
-.bubble-error {
-  width: 316px;
-  padding: 14px 16px;
-  border-radius: 24px;
-  background-color: #241012;
-  border: 2px solid #752528;
-  flex-direction: column;
-}
-
-.err-tag {
-  font-size: 18px;
-  font-weight: bold;
-  color: #ff6b66;
-  margin-bottom: 4px;
-}
-
-.btext-error {
-  font-size: 19px;
-  color: #ffd6d4;
-  line-height: 27px;
-}
-
-.thinking-pill {
-  flex-direction: row;
-  align-items: center;
-  width: 152px;
-  height: 44px;
-  padding: 0 16px;
-  border-radius: 22px;
-  background-color: #10243e;
-  border: 2px solid #0d6eff;
-}
-
-.thinking-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 4px;
-  background-color: #6eb6ff;
-  margin-right: 10px;
-}
-
-.thinking-t {
-  font-size: 20px;
-  font-weight: bold;
-  color: #d6ebff;
-}
-
-.retry-pill {
-  position: absolute;
-  left: 12px;
-  bottom: 78px;
-  width: 312px;
-  height: 42px;
-  border-radius: 21px;
-  background-color: #2b1316;
-  border: 2px solid #fe2626;
-  justify-content: center;
-  align-items: center;
-}
-
-.retry-t {
-  font-size: 18px;
-  font-weight: bold;
-  color: #ff8582;
-}
-
-.input-dock {
-  position: absolute;
-  left: 8px;
-  bottom: 8px;
-  width: 320px;
-  height: 60px;
-  flex-direction: row;
-  align-items: center;
-}
-
-.input-pill {
-  flex: 1;
-  height: 58px;
-  border-radius: 29px;
-  background-color: #1f1f22;
-  border: 2px solid #38383c;
-  padding: 0 18px;
-  justify-content: center;
-}
-
-.input-pill-active {
-  flex: 1;
-  height: 58px;
-  border-radius: 29px;
-  background-color: #17202e;
-  border: 2px solid #0d6eff;
-  padding: 0 18px;
-  justify-content: center;
-}
-
-.input-ph {
-  font-size: 21px;
-  color: rgba(255, 255, 255, 0.52);
-  lines: 1;
-}
-
-.input-val {
-  font-size: 22px;
-  color: #ffffff;
-  lines: 1;
-  text-overflow: ellipsis;
-}
-
-.send-btn {
-  width: 60px;
-  height: 60px;
-  margin-left: 8px;
-  justify-content: center;
-  align-items: center;
-}
-
-.send-btn-dim {
-  width: 60px;
-  height: 60px;
-  margin-left: 8px;
-  justify-content: center;
-  align-items: center;
-  opacity: 0.38;
-}
-
-.send-icon {
-  width: 60px;
-  height: 60px;
-}
-
-.picker {
-  position: absolute;
-  top: 0px;
-  left: 0px;
-  width: 336px;
-  height: 100%;
-  background-color: #000000;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-.picker-title {
-  font-size: 26px;
-  color: #ffffff;
-  font-weight: bold;
-  margin-bottom: 6px;
-}
-.chosen {
-  width: 284px;
-  height: 54px;
-  margin-top: 8px;
-  border-radius: 27px;
-  justify-content: center;
-  align-items: center;
-  background-color: #0d6eff;
-}
-.choice {
-  width: 284px;
-  height: 54px;
-  margin-top: 8px;
-  border-radius: 27px;
-  justify-content: center;
-  align-items: center;
-  background-color: #19191c;
-}
-.clear-row {
-  width: 284px;
-  height: 54px;
-  margin-top: 8px;
-  border-radius: 27px;
-  justify-content: center;
-  align-items: center;
-  background-color: #291416;
-}
-.back-row {
-  width: 284px;
-  height: 54px;
-  margin-top: 8px;
-  border-radius: 27px;
-  justify-content: center;
-  align-items: center;
-  background-color: #19191c;
-}
-.choice-text {
-  font-size: 22px;
-  color: #ffffff;
-}
-.clear-text {
-  font-size: 21px;
-  color: #ff8585;
-}
+@import "../../ui/shared/chat.css";
+@import "../../ui/wide/chat.css";
+@import "../../ui/narrow/chat.css";
 </style>

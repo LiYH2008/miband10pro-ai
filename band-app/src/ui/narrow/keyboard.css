@@ -1,0 +1,22 @@
+@media (max-aspect-ratio: 1 / 2) {
+  .ime { height: 376px; bottom: 102px; }
+  .cvalrow-wrap { height: 40px; }
+  .cvalrow { font-size: 28px; }
+  .keyboard-panel { height: 336px; }
+  .t9-grid { top: 78px; height: 234px; }
+  .keyboard-rows-rect-t9 { height: 74px; }
+  .calbtnt9 { height: 74px; font-size: 28px; border-radius: 35px; }
+  .confirm-t9 { font-size: 23px; }
+  .key-area { height: 350px; }
+  #keyboard67 { top: 90px; height: 230px; }
+  .letter-row { height: 76px; }
+  .next-row { margin-top: 0px; }
+  .calbtn67 { height: 74px; }
+  .space-key { height: 74px; }
+  .expanded-panel { height: 328px; }
+  .list67 { height: 222px; }
+  .calbtn-down-text { font-size: 34px; min-height: 64px; }
+  .pager { height: 78px; }
+  .nav { height: 64px; font-size: 24px; border-radius: 32px; }
+  .page-label { font-size: 23px; }
+}

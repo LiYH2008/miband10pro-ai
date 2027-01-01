@@ -1,6 +1,6 @@
 import { subscribe, send } from './link.js';
-import { loadSettings, saveSettings } from './config.js';
-import { APP_VERSION, APP_VERSION_CODE } from './theme.js';
+import { loadSettings, saveSettings } from './settings.js';
+import { APP_VERSION, APP_VERSION_CODE } from './app.js';
 
 let inited = false;
 let onConfigApplied = null;

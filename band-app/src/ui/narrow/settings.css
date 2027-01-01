@@ -1,0 +1,30 @@
+@media (max-aspect-ratio: 1 / 2) {
+  .clock-t { font-size: 26px; }
+  .title { font-size: 32px; }
+  .btn-tl { top: 62px; left: 20px; width: 76px; height: 76px; }
+  .btn-tr { top: 62px; right: 20px; width: 76px; height: 76px; }
+  .top-mask { height: 154px; }
+  .top-spacer { height: 154px; }
+  .header-mid { top: 24px; left: 96px; width: 144px; height: 98px; }
+  .bottom-mask { height: 94px; }
+  .card { margin-bottom: 14px; padding: 22px 20px; border-radius: 40px; }
+  .bottom-spacer { height: 124px; }
+  .section-t { font-size: 26px; }
+  .row-t { font-size: 31px; }
+  .tag-blue { font-size: 24px; }
+  .tag-ok { font-size: 24px; }
+  .tag-warn { font-size: 24px; }
+  .row-val { font-size: 27px; }
+  .row-val-multi { font-size: 26px; line-height: 36px; }
+  .row-desc { font-size: 24px; line-height: 34px; }
+  .seg-active { height: 70px; border-radius: 35px; }
+  .seg-idle { height: 70px; border-radius: 35px; }
+  .seg-active-r { height: 70px; border-radius: 35px; }
+  .seg-idle-r { height: 70px; border-radius: 35px; }
+  .seg-t-active { font-size: 24px; }
+  .seg-t-idle { font-size: 24px; }
+  .action-pill { height: 56px; border-radius: 28px; }
+  .action-pill-t { font-size: 23px; }
+  .test-step { font-size: 24px; line-height: 36px; }
+  .diag-t { font-size: 23px; line-height: 34px; }
+}

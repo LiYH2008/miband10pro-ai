@@ -4,6 +4,7 @@
   "description": "腕上AI - 小米手环 10 Pro AI 对话快应用（MD3）",
   "private": true,
   "scripts": {
+    "test": "node ../tools/test_band_layout.mjs && node ../tools/test_vela_input.mjs && node ../tools/test_band_data.mjs",
     "build": "aiot build --enable-jsc",
     "release": "aiot release --enable-jsc"
   },

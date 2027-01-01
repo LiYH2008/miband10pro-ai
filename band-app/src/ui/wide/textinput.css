@@ -1,0 +1,15 @@
+.header { height: 74px; }
+.btn-tl { top: 2px; left: 6px; width: 72px; height: 72px; }
+.btn-tr { top: 2px; right: 6px; width: 72px; height: 72px; }
+.header-mid { width: 172px; height: 68px; }
+.clock-t { font-size: 19px; }
+.title { font-size: 25px; }
+.box { height: 60px; padding: 0 18px; border-radius: 28px; }
+.txt { font-size: 23px; }
+.ph { font-size: 20px; }
+.cursor { font-size: 24px; }
+.tools { height: 32px; }
+.tool { height: 30px; border-radius: 15px; }
+.tool-nav { height: 30px; width: 48px; border-radius: 15px; }
+.tool-t { font-size: 16px; }
+.count-t { font-size: 16px; }

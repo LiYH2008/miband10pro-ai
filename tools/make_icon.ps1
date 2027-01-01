@@ -39,7 +39,7 @@ foreach ($cx in 76, 96, 116) {
 }
 
 $g.Dispose()
-$out = 'D:\LiYH\miband10pro-ai\band-app\src\common\logo.png'
+$out = Join-Path $PSScriptRoot '..\band-app\src\assets\logo.png'
 New-Item -ItemType Directory -Force -Path (Split-Path $out) | Out-Null
 $bmp.Save($out, [System.Drawing.Imaging.ImageFormat]::Png)
 $bmp.Dispose()

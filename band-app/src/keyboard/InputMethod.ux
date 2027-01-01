@@ -1,0 +1,284 @@
+<template>
+  <div class="ime">
+    <div class="cvalrow-wrap">
+      <text class="cvalrow">{{ cvalDisplay }}</text>
+    </div>
+    <div class="keyboard-panel">
+        <div if="{{keyboardtype === 'T9' && !numFlag}}" class="t9-grid">
+            <div class="keyboard-rows-rect-t9">
+              <text class="calbtnt9 confirm-t9" @click="confirmKey">{{ waitingLabel }}</text>
+              <text class="calbtnt9" for="{{item in keys['t9'][0]}}" @click="onGroup(item)">{{item.toUpperCase()}}</text>
+            </div>
+            <div class="keyboard-rows-rect-t9">
+              <text class="calbtnt9" for="{{item in keys['t9'][1]}}" @click="onGroup(item)">{{item.toUpperCase()}}</text>
+            </div>
+            <div class="keyboard-rows-rect-t9">
+              <text class="calbtnt9" for="{{item in keys['t9'][2]}}" @click="onGroup(item)">{{item.toUpperCase()}}</text>
+            </div>
+          </div>
+        <div else class="key-area">
+          <progress percent="{{percent67}}" style="position:absolute;bottom: 12px;width:80px;color:#ffffff;stroke-width:6px;layer-color:#262626;"></progress>
+          <scroll id="keyboard67" scroll-x="{{true}}" onscroll="handleScroll">
+            <div if="{{!numFlag}}" style="left: 6px; flex-direction: column;">
+              <div style="margin-left: 0px;" class="letter-row">
+                <text class="calbtn67" for="{{item in keys['full'][0]}}" @click="onSelect(item)">{{item}}</text>
+              </div>
+              <div style="margin-left: 32px;" class="letter-row next-row">
+                <text class="calbtn67" for="{{item in keys['full'][1]}}" @click="onSelect(item)">{{item}}</text>
+              </div>
+              <div style="margin-left: 64px;" class="letter-row next-row">
+                <text class="calbtn67" for="{{item in keys['full'][2]}}" @click="onSelect(item)">{{item}}</text>
+                <image src="./assets/horizontal/space.png" class="space-key" @click="onBtnClick('space')" />
+              </div>
+            </div>
+            <div if="{{numFlag}}" style="left: 6px; flex-direction: column;">
+              <div style="margin-left: 0px;" class="letter-row">
+                <text class="calbtn67" for="{{item in keys['sign'][0]}}" @click="onSelect(item)">{{item}}</text>
+              </div>
+              <div style="margin-left: 32px;" class="letter-row next-row">
+                <text class="calbtn67" for="{{item in keys['sign'][1]}}" @click="onSelect(item)">{{item}}</text>
+              </div>
+              <div style="margin-left: 64px;" class="letter-row next-row">
+                <text class="calbtn67" for="{{item in keys['sign'][2]}}" @click="onSelect(item)">{{item}}</text>
+              </div>
+            </div>
+          </scroll>
+        </div>
+        <div style="width: 100%; flex-direction: row; justify-content: center; top:6px; padding:0 6px;">
+          <image src="./assets/horizontal/cn.png" style="padding: 6px;width: 60px;height: 60px;" @click="onBtnClick('lang')" if="{{(downFlag==='' && !numFlag && lang==='cn')}}" />
+          <div if="{{(lang === 'cn') && !numFlag}}" style="margin-left: 6px;flex: 1;height: 60px;background-color:#262626;border-color: #333333; border-width: 3px; border-radius: 100px;flex-direction: row;align-items:center">
+            <!-- 候选横滚行：整词在前、单字随后（拼音已在键盘上方独立小字行显示，这里不放 cval） -->
+            <scroll id="cvalWaiting" scroll-x="{{true}}" style="position:absolute;width: 68%;height: 42px;">
+              <div style="position: absolute;left: 0px;height: 42px;padding-left:20px;padding-right:20px">
+                <text for="{{item in resultRow0}}" class="calbtn02" style="padding-right:10px" @click="onRsSelect(item)">{{item}}</text>
+              </div>
+            </scroll>
+            <image if="{{resultRow0.length > 0}}" style="position:absolute;right: 5px; width: 60px;height: 40px;" src="./assets/horizontal/down2.png" @click="onBtnClick('down')" />
+          </div>
+
+          <image src="./assets/horizontal/en.png" style="padding: 6px;width: 60px;height: 60px;" @click="onBtnClick('lang')" if="{{(downFlag==='' && !numFlag && lang==='en')}}" />
+          <image src="./assets/horizontal/bigA.png" style="padding: 6px;margin-left: 6px;width:88px;height:60px;" @click="onBtnClick('switchLow')" if="{{downFlag==='' && upperFlag && lang==='en'&& !numFlag}}" />
+          <image src="./assets/horizontal/a.png" style="padding: 6px;margin-left: 6px;width:88px;height:60px;" @click="onBtnClick('switchUpper')" if="{{downFlag==='' && !upperFlag && lang==='en'&& !numFlag}}" />
+          <image src="./assets/horizontal/123.png" style="margin-left: 6px;padding: 6px;width: 88px;height: 60px;" @click="onBtnClick('switchNum')" if="{{downFlag==='' && !numFlag && lang==='en'}}" />
+          <image src="./assets/horizontal/back2.png" style="margin-left: 6px;padding: 6px;width: 159px;height: 60px;" @click="onBtnClick('switchCn')" if="{{numFlag}}" />
+          <image src="./assets/horizontal/del.png" style="margin-left: 6px;padding: 6px;width: 60px;height: 60px;" @click="onBtnClick('D')" />
+        </div>
+        <!-- 这里使用show会导致每次输入都会加载全部候选列表，很卡 -->
+        <div class="expanded-panel" if="{{downFlag==='down'}}">
+          <div class="list67">
+            <scroll class="expanded-scroll" scroll-y="{{true}}" style="width:100%;height:100%;">
+              <div class="expanded-candidates">
+                <text class="calbtn-down-text" for="{{item in resultList2}}" @click="onRsSelect(item)">{{item}}</text>
+              </div>
+            </scroll>
+          </div>
+          <div class="pager">
+            <text class="nav" @click="prevPage">上一页</text>
+            <div class="collapse" @click="onBtnClick('down')">
+              <text class="page-label">{{ pageLabel }}</text>
+              <image src="./assets/horizontal/up2.png" style="width:40px;height:32px;" />
+            </div>
+            <text class="nav" @click="nextPage">下一页</text>
+          </div>
+        </div>
+      </div>
+  </div>
+</template>
+
+<script>
+import { createDictionaryLoader } from './assets/dictionaryLoader.js';
+
+const PAGE_SIZE = 12;
+
+export default {
+  props: {
+    keyboardtype: { default: 'QWERTY' },
+    cursorid: { default: 0 },
+    resetid: { default: 0 },
+    initiallang: { default: 'cn' },
+  },
+  data: {
+    waitingLabel: '空格',
+    cval: '',
+    cvalDisplay: '',
+    resultRow0: [],
+    resultList2: [],
+    pageLabel: '',
+    downFlag: '',
+    lang: 'cn',
+    numFlag: false,
+    upperFlag: false,
+    percent67: 52,
+    keys: {
+      t9: [
+        ['abc', 'def'],
+        ['ghi', 'jkl', 'mno'],
+        ['pqrs', 'tuv', 'wxyz'],
+      ],
+      full: [
+        ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
+        ["A", "S", "D", "F", "G", "H", "J", "K", "L"],
+        ["Z", "X", "C", "V", "B", "N", "M"],
+      ],
+      sign: [
+        ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
+        ["~", "!", "@", "#", "%", "+", "=", "*", "?", "/"],
+        ["(", ")", "-", "_", ":", ";", "，", "。", ".", ",", "&"],
+      ],
+    },
+  },
+  onInit() {
+    this.lang = this.initiallang === 'en' ? 'en' : 'cn';
+    Object.defineProperty(this, '_dictionary', { value: createDictionaryLoader(), configurable: true });
+    this.clearWaiting();
+    this.$watch('cursorid', 'clearWaiting');
+    this.$watch('resetid', 'resetComposition');
+    this.clearCandidates();
+  },
+  onDestroy() {
+    this._dictionary.destroy();
+  },
+  clearWaiting() {
+    this.waitingGroup = '';
+    this.waitingIndex = -1;
+    this.waitingLabel = this.cval ? '首选' : '空格';
+  },
+  confirmKey() {
+    if (this.waitingGroup) this.clearWaiting();
+    else this.onBtnClick('space');
+  },
+  onGroup(group) {
+    const cycle = this.waitingGroup === group;
+    if (this.lang === 'cn' && !cycle && this.cval.length >= 24) return;
+    this.waitingIndex = cycle ? (this.waitingIndex + 1) % group.length : 0;
+    this.waitingGroup = group;
+    const letter = group[this.waitingIndex];
+    this.waitingLabel = '确认 ' + letter.toUpperCase();
+    if (this.lang === 'cn') {
+      this.cval = (cycle ? this.cval.slice(0, -1) : this.cval) + letter;
+      this.resetResultList();
+    } else {
+      this.$emit('complete', { content: this.upperFlag ? letter.toUpperCase() : letter, replace: cycle });
+    }
+  },
+  resetComposition() {
+    this.cval = '';
+    this.clearWaiting();
+    this.downFlag = '';
+    this.resetResultList();
+  },
+  addAllTxt(txt) {
+    this.$emit('complete', { content: txt });
+  },
+  onRsSelect(txt) {
+    if (!txt || !this.cval || this.dictionaryPending) return;
+    let consume = txt.length === 1 ? this.matchedLen : this.cval.length;
+    for (const sc of this.sylTopChars) {
+      if (sc.char === txt && sc.offset > 0 && sc.offset <= this.cval.length) {
+        consume = sc.offset;
+        break;
+      }
+    }
+    this.cval = this.cval.slice(consume || this.cval.length);
+    this.downFlag = '';
+    this.clearWaiting();
+    this.addAllTxt(txt);
+    this.resetResultList();
+  },
+  onBtnClick(sign) {
+    if (sign !== 'down') this.clearWaiting();
+    switch (sign) {
+      case 'lang':
+        this.lang = this.lang === 'cn' ? 'en' : 'cn';
+        this.resetComposition();
+        break;
+      case 'D':
+        if (this.cval) {
+          this.cval = this.cval.slice(0, -1);
+          this.clearWaiting();
+          this.resetResultList();
+        } else this.$emit('delete', {});
+        break;
+      case 'space':
+        if (this.cval) this.onRsSelect(this.resultRow0[0]);
+        else this.addAllTxt(' ');
+        break;
+      case 'down':
+        this.downFlag = this.downFlag ? '' : 'down';
+        if (this.downFlag) this.showPage(0);
+        else this.resultList2 = [];
+        break;
+      case 'switchNum': this.numFlag = true; break;
+      case 'switchCn': this.numFlag = false; break;
+      case 'switchUpper': this.upperFlag = true; break;
+      case 'switchLow': this.upperFlag = false; break;
+    }
+  },
+  resetResultList() {
+    this.cvalDisplay = this.cval;
+    if (!this.cval) {
+      this._dictionary.cancel();
+      this.dictionaryPending = false;
+      this.clearCandidates();
+      return;
+    }
+    this.getResultByWord(this.cval);
+  },
+  clearCandidates() {
+    this.matchedLen = 0;
+    this.sylTopChars = [];
+    this.allCandidates = [];
+    this.resultRow0 = [];
+    this.resultList2 = [];
+  },
+  showPage(page) {
+    const count = Math.ceil(this.allCandidates.length / PAGE_SIZE);
+    if (!count) return;
+    this.pageIndex = (page + count) % count;
+    const start = this.pageIndex * PAGE_SIZE;
+    this.resultList2 = this.allCandidates.slice(start, start + PAGE_SIZE);
+    this.pageLabel = (this.pageIndex + 1) + '/' + count;
+  },
+  prevPage() { this.showPage(this.pageIndex - 1); },
+  nextPage() { this.showPage(this.pageIndex + 1); },
+  getResultByWord(val) {
+    const that = this;
+    let completed = false;
+    this.dictionaryPending = true;
+    this._dictionary.search(val, function (data, display) {
+      completed = true;
+      that.dictionaryPending = false;
+      that.cvalDisplay = display;
+      that.matchedLen = data.matched ? data.matched.length : 0;
+      const multi = data.multi || { words: [], composed: "", sylTopChars: [] };
+      that.sylTopChars = (multi.sylTopChars || []).filter(function(sc) { return sc.char && sc.offset > 0; });
+      const words = new Set(multi.words || []);
+      if (multi.composed && multi.composed.length >= 2) words.add(multi.composed);
+      for (const sc of that.sylTopChars) words.add(sc.char);
+      for (const ch of data.chars) words.add(ch);
+      that.allCandidates = Array.from(words);
+      that.resultRow0 = that.allCandidates.slice(0, 5);
+    });
+    // Keep warm queries synchronous; clear stale candidates only during I/O.
+    if (!completed) this.clearCandidates();
+  },
+  onSelect(num) {
+    if (this.numFlag) this.addAllTxt(num);
+    else if (this.lang === 'en') this.addAllTxt(this.upperFlag ? num.toUpperCase() : num.toLowerCase());
+    else if (this.cval.length < 24) {
+      this.cval += num.toLowerCase();
+      this.resetResultList();
+    }
+  },
+  handleScroll(event) {
+    const width = this.numFlag ? 774 : 646;
+    this.percent67 = Math.min(100, Math.round(100 * (event.scrollX + 336) / width));
+  },
+};
+</script>
+
+<style>
+@import "../ui/shared/keyboard.css";
+@import "../ui/wide/keyboard.css";
+@import "../ui/narrow/keyboard.css";
+</style>

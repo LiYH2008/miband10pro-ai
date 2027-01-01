@@ -1,4 +1,4 @@
-//! 插件与手环端（band-app/src/common/plugin_link.js）之间的互联协议。
+//! 插件与手环端（band-app/src/core/sync.js）之间的互联协议。
 //!
 //! 插件 -> 手环：
 //!   { type:'ai_config_push', config:{ endpoint, baseUrl, apiKey, model, systemPrompt } }
