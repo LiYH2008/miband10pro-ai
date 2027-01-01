@@ -3,11 +3,12 @@
     "id": "com.liyh.aichat",
     "restype": "quick_app",
     "name": "腕上AI",
-    "description": "支持小米手环 9 Pro、10 Pro 和 11 的 AI 聊天快应用，提供三段独立对话、全键盘和九宫格。手环 11 已通过模拟器测试，待实机验证。腕上AI伴侣用于同步配置。10 Pro 和手环 11 需启用 FetchBridge，9 Pro 优先原生直连。首次联网超时请在网桥中添加 com.liyh.aichat。",
+    "description": "一个给小米手环9Pro/10Pro/11（NFC）使用的 AI 聊天应用，支持自定义API接入；外加一个 AstroBox 插件，用来把接口配置通过Astrobox一键推到手表\n特别提醒：米环10Pro/11使用时 需要搭配网桥使用 程序支持自动注册网桥监听 但是安装第一次需要手动注册",
     "preview": [
-      "media/20261212005313_12.png",
-      "media/20261212003625_7.png",
-      "media/20261212004152_8.png",
+      "media/01-home.png",
+      "media/20270102021852_1.png",
+      "media/04-qwerty.png",
+      "media/08-t9.png",
       "media/20261212004249_9.png",
       "media/20261212004609_10.png"
     ],
@@ -25,17 +26,46 @@
     "xmb10p": {
       "version": "1.1.15",
       "file_name": "downloads/com.liyh.aichat.release.1.1.15.rpk",
-      "versionCode": 11015
+      "versionCode": 11015,
+      "updatelogs": [
+        {
+          "version": "1.1.15",
+          "content": "- 首次适配小米手环 11 (NFC) ，针对胶囊屏优化全部页面布局\n- 全新 Vela 输入法，支持全键盘与九宫格自由切换\n- 扩充中文词库，支持候选词展开及翻页\n- 优化机型识别与联网稳定性，保留原生 Fetch 优先直连\n- 重构应用架构，优化机型识别及网桥联网体验"
+        }
+      ]
     },
     "xmb9p": {
       "version": "1.1.15",
       "file_name": "downloads/com.liyh.aichat.release.1.1.15.rpk",
-      "versionCode": 11015
+      "versionCode": 11015,
+      "updatelogs": [
+        {
+          "version": "1.1.15",
+          "content": "- 首次适配小米手环 11 (NFC) ，针对胶囊屏优化全部页面布局\n- 全新 Vela 输入法，支持全键盘与九宫格自由切换\n- 扩充中文词库，支持候选词展开及翻页\n- 优化机型识别与联网稳定性，保留原生 Fetch 优先直连\n- 重构应用架构，优化机型识别及网桥联网体验"
+        }
+      ]
     },
     "xmb11": {
       "version": "1.1.15",
       "file_name": "downloads/com.liyh.aichat.release.1.1.15.rpk",
-      "versionCode": 11015
+      "versionCode": 11015,
+      "updatelogs": [
+        {
+          "version": "1.1.15",
+          "content": "- 首次适配小米手环 11 (NFC) ，针对胶囊屏优化全部页面布局\n- 全新 Vela 输入法，支持全键盘与九宫格自由切换\n- 扩充中文词库，支持候选词展开及翻页\n- 优化机型识别与联网稳定性，保留原生 Fetch 优先直连\n- 重构应用架构，优化机型识别及网桥联网体验"
+        }
+      ]
+    },
+    "xmb11nfc": {
+      "version": "1.1.15",
+      "file_name": "downloads/com.liyh.aichat.release.1.1.15.rpk",
+      "versionCode": 11015,
+      "updatelogs": [
+        {
+          "version": "1.1.15",
+          "content": "- 首次适配小米手环 11 (NFC) ，针对胶囊屏优化全部页面布局\n- 全新 Vela 输入法，支持全键盘与九宫格自由切换\n- 扩充中文词库，支持候选词展开及翻页\n- 优化机型识别与联网稳定性，保留原生 Fetch 优先直连\n- 重构应用架构，优化机型识别及网桥联网体验"
+        }
+      ]
     }
   },
   "ext": {
@@ -44,9 +74,7 @@
         {
           "type": "plugin",
           "id": "腕上AI伴侣"
-        }
-      ],
-      "recommended": [
+        },
         {
           "type": "plugin",
           "id": "网桥 FetchBridge"
