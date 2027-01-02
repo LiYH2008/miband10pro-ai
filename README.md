@@ -2,7 +2,7 @@
 
 在手环上使用自己的 AI 接口，支持 OpenAI Chat Completions 和 Responses。可在手环上直接配置，也可通过 AstroBox 插件「腕上AI伴侣」同步配置。
 
-**[下载快应用 v1.1.15](https://github.com/LiYH2008/miband10pro-ai/releases/download/v1.1.15/com.liyh.aichat.release.1.1.15.rpk)**　[旧版伴侣 V4](https://github.com/LiYH2008/miband10pro-ai/releases/download/v1.1.15/liyh-ai-companion-1.1.7.abp)　[GitHub Release](https://github.com/LiYH2008/miband10pro-ai/releases/tag/v1.1.15)　[历史更新](CHANGELOG.md)
+**[下载快应用 v1.1.15](https://github.com/LiYH2008/miband10pro-ai/releases/download/v1.1.15/com.liyh.aichat.release.1.1.15.rpk)**　[下载伴侣 v1.1.8](https://github.com/LiYH2008/miband10pro-ai/releases/download/v1.1.15/liyh-ai-companion-1.1.8.abp)　[GitHub Release](https://github.com/LiYH2008/miband10pro-ai/releases/tag/v1.1.15)　[历史更新](CHANGELOG.md)
 
 [![通过 AstroBox 获取](https://astrobox.online/goab/zhcn/gray.svg)](https://abox.run/open?source=resv2&id=com.liyh.aichat&provider=OfficialV2) 「快应用」
 

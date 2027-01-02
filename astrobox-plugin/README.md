@@ -1,6 +1,6 @@
 # 腕上AI伴侣 · API Level 5
 
-伴侣版本 1.1.8。使用支持 V5 的 AstroBox 导入。dist/ 提供 V5 分发文件，回退时可从 GitHub v1.1.15 Release 下载原版 V4。两版使用相同插件名，请勿同时运行。
+伴侣版本 1.1.8。使用支持 V5 的 AstroBox 导入。dist/ 提供 V5 分发文件，回退时可从 [旧版发布页](https://github.com/LiYH2008/miband10pro-ai/releases/tag/v1.1.14) 下载原版 V4。两版使用相同插件名，请勿同时运行。
 
 ## 结构
 
