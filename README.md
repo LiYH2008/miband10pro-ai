@@ -2,11 +2,19 @@
 
 在手环上使用自己的 AI 接口，支持 OpenAI Chat Completions 和 Responses。可在手环上直接配置，也可通过 AstroBox 插件「腕上AI伴侣」同步配置。
 
-**[下载快应用 v1.1.15](https://github.com/LiYH2008/miband10pro-ai/releases/download/v1.1.15/com.liyh.aichat.release.1.1.15.rpk)**　[下载伴侣 v1.1.7](https://github.com/LiYH2008/miband10pro-ai/releases/download/v1.1.15/liyh-ai-companion-1.1.7.abp)　[GitHub Release](https://github.com/LiYH2008/miband10pro-ai/releases/tag/v1.1.15)　[历史更新](CHANGELOG.md)
+**[下载快应用 v1.1.15](https://github.com/LiYH2008/miband10pro-ai/releases/download/v1.1.15/com.liyh.aichat.release.1.1.15.rpk)**　[旧版伴侣 V4](https://github.com/LiYH2008/miband10pro-ai/releases/download/v1.1.15/liyh-ai-companion-1.1.7.abp)　[GitHub Release](https://github.com/LiYH2008/miband10pro-ai/releases/tag/v1.1.15)　[历史更新](CHANGELOG.md)
 
 [![通过 AstroBox 获取](https://astrobox.online/goab/zhcn/gray.svg)](https://abox.run/open?source=resv2&id=com.liyh.aichat&provider=OfficialV2) 「快应用」
 
 [![通过 AstroBox 获取](https://astrobox.online/goab/zhcn/white.svg)](https://abox.run/open?source=plugin&name=%E8%85%95%E4%B8%8AAI%E4%BC%B4%E4%BE%A3) 「插件」
+
+## 腕上AI伴侣 · API Level 5
+
+[下载新版伴侣 ABP](https://github.com/LiYH2008/miband10pro-ai/raw/refs/heads/main/astrobox-plugin/dist/腕上AI伴侣.abp) · [构建与测试](astrobox-plugin/README.md)
+
+适用于支持 API Level 5 的 AstroBox（2.3.0 起）。新版已完成电脑端测试，采用全新网页界面和 Rust 后端，支持深浅色模式、密钥显隐和 8 套本地配置方案。伴侣仅同步配置，网桥仍由独立的 FetchBridge 提供。
+
+新版与旧版都标为 v1.1.7。若未提示更新，可手动导入上方新版 ABP。快应用 v1.1.15 无需重装。
 
 ## v1.1.15 · 小米手环 11 适配与双键盘
 
@@ -49,7 +57,7 @@
 
 - 选择端点、填写 Base URL / API Key / 模型 / 系统提示词
 - 一键拉起手环应用并推送配置，等待手环 `ai_config_ack` 确认
-- 从手环读取现有配置回填（插件宿主没有持久化存储，重开插件后用它恢复表单）
+- 从手环读取现有配置回填
 - 显示手环连接状态、应用是否安装、手环端版本
 
 ## 日志与隐私
@@ -59,7 +67,7 @@
 - 收包日志只输出事件类型、字节长度和「Key 是否已设置」，不输出任何配置值。
 - 解析失败时只记录 `unparsed <长度>`，同样不输出原文。
 - 通用脱敏函数 `protocol::redact_secrets` 会掩码 `apiKey` / `token` / `secret` / `password` 等键，并把 `sk-...`、`Bearer ...` 形状的密钥替换成占位符，含 `payloadText` 二次编码的情况。
-- API Key 的「当前值」提示行只显示首尾片段，不显示完整密钥。
+- API Key 默认隐藏，可手动切换显示。
 - API Key 保存在手环本地存储。联网时，原生 Fetch 或 FetchBridge 将它作为 Authorization 请求头发给你配置的 API 服务。
 
 单元测试覆盖了上述脱敏行为（`cargo test --lib --target x86_64-pc-windows-gnu`）。
@@ -116,19 +124,7 @@ npm run release    # 发布包写入 dist/，版本读取自 src/manifest.json
 
 依赖 `aiot-toolkit` 2.0.5 与 `@aiot-toolkit/jsc`。仓库不包含任何签名私钥；`band-app/sign/` 已被 `.gitignore` 排除，构建发布包前请按 AIoT 文档配置自己的证书（或使用调试签名）。
 
-插件：
-
-```powershell
-cd astrobox-plugin
-py -3 scripts/build_dist.py --release --package --target wasm32-wasip2
-# 产物：dist/腕上AI伴侣.abp（内含 wasm + manifest.json + icon.png）
-```
-
-单测（协议编解码）：
-
-```powershell
-cargo test --target x86_64-pc-windows-msvc
-```
+伴侣插件使用官方 V5 SDK，详见[构建说明](astrobox-plugin/README.md)。
 
 ## 互联协议
 
@@ -173,7 +169,7 @@ FetchBridge 收到请求时可补齐自身列表条目。首次安装后，如�
 
 ## 已知限制
 
-- 插件宿主没有 storage 接口，插件不保存配置；重开后点「读取手环配置」回填。
+- 本地方案仅保存服务地址、模型和接口类型。重开后可点「读取配置」恢复完整表单。
 - 对同包名只允许一个监听者的 AstroBox 版本无法同时向两个插件投递消息。要让配置同步和联网共存，请使用支持向多个监听者分发消息的版本。
 - 中文输入使用离线单字表及按需读取的词组分片。旧版拼音生成工具仅用于历史版本。
 - 自签证书只适合测试；正式安装请用小米开发者证书重新签名。仓库不包含签名私钥。

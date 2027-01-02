@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>腕上AI伴侣</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>腕上<span>AI</span>伴侣</h1>
+        <button id="profiles" class="link" data-icon="layers">配置方案</button>
+      </header>
+      <section id="device">
+        <svg class="band" viewBox="0 0 156 146" aria-hidden="true">
+          <defs>
+            <linearGradient id="strap" x2="1" y2="0">
+              <stop stop-color="#344374" />
+              <stop offset=".2" stop-color="#202b4e" />
+              <stop offset=".85" stop-color="#151d3a" />
+              <stop offset="1" stop-color="#526394" />
+            </linearGradient>
+            <linearGradient id="case" x1=".1" y1="0" x2=".9" y2="1">
+              <stop stop-color="#516191" />
+              <stop offset=".27" stop-color="#e0edff" />
+              <stop offset=".49" stop-color="#293051" />
+              <stop offset=".78" stop-color="#8093c4" />
+              <stop offset="1" stop-color="#283858" />
+            </linearGradient>
+            <linearGradient id="glow" x2=".85" y2="1">
+              <stop stop-color="#8ffcf5" />
+              <stop offset=".48" stop-color="#6397ff" />
+              <stop offset="1" stop-color="#ac72ff" />
+            </linearGradient>
+            <radialGradient id="face">
+              <stop stop-color="#304594" />
+              <stop offset="1" stop-color="#070c21" />
+            </radialGradient>
+          </defs>
+          <g transform="translate(81,73) rotate(22)">
+            <rect x="-19" y="-110" width="38" height="220" rx="14" fill="url(#strap)" />
+            <rect x="-25" y="-50" width="54" height="102" rx="26" fill="url(#case)" />
+            <rect x="-26" y="-50" width="50" height="100" rx="24" fill="url(#face)" stroke="#a7bfe5" />
+            <g stroke="url(#glow)" fill="none" stroke-width="2.8">
+              <ellipse rx="14" ry="22" transform="rotate(37)" />
+              <ellipse rx="14" ry="22" transform="rotate(-37)" />
+            </g>
+            <path fill="white" d="M0 -9 Q1 -1 8 0 Q1 1 0 9 Q-1 1 -8 0 Q-1 -1 0 -9" />
+            <rect x="-6" y="32" width="12" height="2" rx="1" fill="#586aa7" />
+          </g>
+        </svg>
+        <div class="connection"><i></i><span id="online">正在检查连接</span></div>
+        <div id="name">我的手环</div>
+        <div class="meta">
+          <span id="app">正在获取应用信息</span
+          ><button id="refresh" data-icon="refresh" aria-label="刷新连接"></button>
+        </div>
+      </section>
+      <div class="editor">
+        <fieldset disabled>
+          <div class="heading">
+            <h2>接口配置</h2>
+            <button type="button" class="link" id="save" data-icon="bookmark">保存方案</button>
+          </div>
+          <div class="tabs" role="group" aria-label="接口类型">
+            <button type="button" id="openai" aria-pressed="true">Chat Completions</button>
+            <button type="button" id="responses" aria-pressed="false">Responses</button>
+          </div>
+          <div id="fields"></div>
+        </fieldset>
+        <div class="dock">
+          <div role="status" id="notice" aria-live="polite">正在连接 AstroBox…</div>
+          <div class="actions">
+            <button type="button" id="pull" data-icon="down" disabled>读取配置</button
+            ><button type="button" id="push" class="primary" data-icon="up" disabled>推送到手环</button>
+          </div>
+        </div>
+      </div>
+      <dialog id="sheet">
+        <div class="heading">
+          <h2 id="title"></h2>
+          <button id="close" data-icon="clear" aria-label="关闭"></button>
+        </div>
+        <div id="list"></div>
+        <p id="note"></p>
+        <button class="primary" id="confirm">继续</button>
+      </dialog>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

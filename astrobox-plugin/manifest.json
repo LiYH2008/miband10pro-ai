@@ -6,17 +6,19 @@
   "author": "LiYH",
   "website": "https://github.com/LiYH2008/miband10pro-ai",
   "entry": "liyh_ai_companion.wasm",
-  "wasi_version": 3,
-  "api_level": 4,
+  "wasi_version": 2,
+  "api_level": 5,
   "permissions": [
     "interconnect",
     "device",
-    "ui",
     "thirdpartyapp",
     "register_interconnect_recv",
     "clipboard"
   ],
-  "additional_files": []
+  "additional_files": [
+    "index.html"
+  ],
+  "runtime": "component",
+  "web_entry": "index.html",
+  "storage_dirs": true
 }
-
-

@@ -113,6 +113,7 @@ world psys-world-v4 {
   import astrobox:psys-host-v4/canopusconnect;
   import astrobox:psys-host-v4/mass;
   import astrobox:psys-host-v4/websocket;
+  import astrobox:psys-host-v4/socket;
 
   export astrobox:psys-plugin-v4/lifecycle;
   export astrobox:psys-plugin-v4/event;
@@ -161,4 +162,47 @@ world psys-world-v4-resource-install {
 // 插件不要用这个世界，要用 `psys-world-v4-resource-install`。
 world psys-plugin-resource-install-export {
   export astrobox:psys-plugin-v4/resource-install;
+}
+
+// Keep the established non-UI capabilities available to component backends.
+world psys-world-v5 {
+  import astrobox:psys-host-v4/os;
+  import astrobox:psys-host-v4/transport;
+  import astrobox:psys-host-v4/clipboard;
+  import astrobox:psys-host-v4/dialog;
+  import astrobox:psys-host-v4/device;
+  import astrobox:psys-web-v5/register;
+  import astrobox:psys-host-v4/event;
+  import astrobox:psys-host-v4/provider-callback;
+  import astrobox:psys-host-v4/queue;
+  import astrobox:psys-host-v4/timer;
+  import astrobox:psys-host-v4/interconnect;
+  import astrobox:psys-host-v4/thirdpartyapp;
+  import astrobox:psys-host-v4/watchface;
+  import astrobox:psys-host-v4/i18n;
+  import astrobox:psys-host-v4/http-server;
+  import astrobox:psys-host-v4/browser;
+  import astrobox:psys-host-v4/notification;
+  import astrobox:psys-host-v4/account;
+  import astrobox:psys-host-v4/canopusconnect;
+  import astrobox:psys-host-v4/mass;
+  import astrobox:psys-host-v4/websocket;
+  // Raw TCP/UDP are optional standards imports (wasi:sockets@0.3.0), not an AstroBox interface in v5.
+  import astrobox:psys-web-v5/host;
+
+  export astrobox:psys-web-v5/backend;
+}
+
+// Component authors can target this world for standard WASI 0.3 networking.
+world psys-world-v5-sockets {
+  include psys-world-v5;
+  import wasi:sockets/types@0.3.0;
+  import wasi:sockets/ip-name-lookup@0.3.0;
+}
+
+// Used by the host together with the shared non-UI linker bindings.
+world psys-web-v5-bindings {
+  import astrobox:psys-web-v5/host;
+  import astrobox:psys-web-v5/register;
+  export astrobox:psys-web-v5/backend;
 }
