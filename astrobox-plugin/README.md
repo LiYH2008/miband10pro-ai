@@ -1,6 +1,6 @@
-# 腕上AI伴侣 · API Level 5 测试版
+# 腕上AI伴侣 · API Level 5
 
-本地测试包沿用插件名和版本号 1.1.7。使用支持 V5 的 AstroBox 导入。dist/ 提供 V5 分发文件，回退时可从 GitHub v1.1.15 Release 下载原版 V4。两版使用相同插件名，请勿同时运行。
+伴侣版本 1.1.8。使用支持 V5 的 AstroBox 导入。dist/ 提供 V5 分发文件，回退时可从 GitHub v1.1.15 Release 下载原版 V4。两版使用相同插件名，请勿同时运行。
 
 ## 结构
 
@@ -18,7 +18,7 @@ rustup target add wasm32-wasip2
 git clone https://github.com/AstralSightStudios/AstroBox-NG-Module-PluginSystem target/sdk-source
 git -C target/sdk-source checkout 6910c2b12bc384f6603ac4b3f856460ec70859d6
 npm install --no-save --package-lock=false --install-links ./target/sdk-source/sdk/v5
-python scripts/build_dist.py --release --package --out ../dist/liyh-ai-companion-1.1.7-api5-test.abp
+python scripts/build_dist.py --release --package --out ../dist/liyh-ai-companion-1.1.8.abp
 ```
 
 ## 测试
@@ -27,7 +27,7 @@ python scripts/build_dist.py --release --package --out ../dist/liyh-ai-companion
 
 ```powershell
 cargo test --lib --locked --target x86_64-pc-windows-gnu
-python -m zipfile -e ../dist/liyh-ai-companion-1.1.7-api5-test.abp target/check-v5
+python -m zipfile -e ../dist/liyh-ai-companion-1.1.8.abp target/check-v5
 node scripts/test_web.cjs target/check-v5/index.html
 ```
 

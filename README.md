@@ -8,17 +8,17 @@
 
 [![通过 AstroBox 获取](https://astrobox.online/goab/zhcn/white.svg)](https://abox.run/open?source=plugin&name=%E8%85%95%E4%B8%8AAI%E4%BC%B4%E4%BE%A3) 「插件」
 
-## 腕上AI伴侣 · API Level 5
+## 腕上AI伴侣 v1.1.8 · API Level 5
 
 [下载新版伴侣 ABP](https://github.com/LiYH2008/miband10pro-ai/raw/refs/heads/main/astrobox-plugin/dist/腕上AI伴侣.abp) · [构建与测试](astrobox-plugin/README.md)
 
 适用于支持 API Level 5 的 AstroBox（2.3.0 起）。新版已完成电脑端测试，采用全新网页界面和 Rust 后端，支持深浅色模式、密钥显隐和 8 套本地配置方案。伴侣仅同步配置，网桥仍由独立的 FetchBridge 提供。
 
-新版与旧版都标为 v1.1.7。若未提示更新，可手动导入上方新版 ABP。快应用 v1.1.15 无需重装。
+伴侣 v1.1.8 发布后，旧版用户可在官方插件源同步后检查更新。若未提示更新，可手动导入上方新版 ABP。快应用 v1.1.15 无需重装。
 
 ## v1.1.15 · 小米手环 11 适配与双键盘
 
-小米手环 9 Pro、10 Pro 和 11 共用一个 RPK。**小米手环 11 已通过模拟器测试，尚未完成实机验证。** 已安装腕上AI伴侣 v1.1.7 的用户只需更新快应用。
+小米手环 9 Pro、10 Pro 和 11 共用一个 RPK。**小米手环 11 已通过模拟器测试，尚未完成实机验证。**
 
 ### 本次更新
 
